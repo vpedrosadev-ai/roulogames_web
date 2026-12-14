@@ -1,5 +1,6 @@
 ﻿import { createMindController } from "./mind/mind.js";
 import { createNumbersController } from "./numbers/numbers.js";
+import { createCountdownController } from "./countdown/countdown.js";
 
 const navLinks = document.querySelectorAll(".nav-link");
 const homeMenuCards = document.querySelectorAll(".home-menu-card");
@@ -2435,6 +2436,11 @@ const numbersController = createNumbersController({
   getLanguage: () => currentLanguage,
   showView: (targetId) => showView(targetId)
 });
+// Cuenta Atrás también (public/countdown/).
+const countdownController = createCountdownController({
+  getLanguage: () => currentLanguage,
+  showView: (targetId) => showView(targetId)
+});
 
 prepareGameSetupLayout();
 
@@ -2457,6 +2463,7 @@ titleHomeLinks.forEach((link) => {
     url.searchParams.delete("scoreboard");
     url.searchParams.delete("mind");
     url.searchParams.delete("numbers");
+    url.searchParams.delete("countdown");
     window.history.replaceState({}, "", url);
     showView("homeView");
     closeMobileNavMenu();
@@ -9089,6 +9096,7 @@ function applyLanguage() {
   applyScoreboardLanguage();
   mindController.applyLanguage();
   numbersController.applyLanguage();
+  countdownController.applyLanguage();
   if (impostorRoom && !document.querySelector("#impostorView")?.hidden) renderimpostorRoom(impostorRoom);
   if (scoreboardRoom && !document.querySelector("#scoreboardView")?.hidden) renderScoreboardRoom(scoreboardRoom);
 }
@@ -9278,6 +9286,7 @@ function showView(targetId) {
   if (targetId !== "scoreboardView" && document.querySelector("#scoreboardView")?.classList.contains("active")) leaveScoreboardRoom();
   if (targetId !== "mindView" && document.querySelector("#mindView")?.classList.contains("active")) mindController.leaveView();
   if (targetId !== "numbersView" && document.querySelector("#numbersView")?.classList.contains("active")) numbersController.leaveView();
+  if (targetId !== "countdownView" && document.querySelector("#countdownView")?.classList.contains("active")) countdownController.leaveView();
   document.body.classList.toggle("arcade-game-active", targetId === "gameView");
   document.body.classList.toggle("impostor-active", targetId === "impostorView");
   document.body.classList.toggle("resistance-active", targetId === "resistanceView");
@@ -9286,6 +9295,7 @@ function showView(targetId) {
   document.body.classList.toggle("scoreboard-active", targetId === "scoreboardView");
   document.body.classList.toggle("mind-active", targetId === "mindView");
   document.body.classList.toggle("numbers-active", targetId === "numbersView");
+  document.body.classList.toggle("countdown-active", targetId === "countdownView");
 
   views.forEach((view) => {
     const active = view.id === targetId;
@@ -9306,6 +9316,7 @@ function showView(targetId) {
   if (targetId === "scoreboardView") showScoreboardLobby();
   if (targetId === "mindView") mindController.enterView();
   if (targetId === "numbersView") numbersController.enterView();
+  if (targetId === "countdownView") countdownController.enterView();
   if (targetId === "scoreboardView") window.scrollTo(0, 0);
   updateViewportChromeVars();
 }
@@ -12046,5 +12057,6 @@ applyMasterWordRoomFromUrl();
 applyScoreboardRoomFromUrl();
 mindController.applyRoomFromUrl();
 numbersController.applyRoomFromUrl();
+countdownController.applyRoomFromUrl();
 setGameBusy(true);
 loadSongGroups();

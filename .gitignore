@@ -9,5 +9,6 @@ public/_worker.js
 public/wolf-engine.js
 public/mind-engine.js
 public/numbers-engine.js
+public/countdown-engine.js
 public/word-duel-engine.js
 public/spanish-words-4-8.js
