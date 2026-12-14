@@ -1,0 +1,642 @@
+/* Cuenta Atrás. Todo va prefijado con .countdown-* para no colisionar con los
+   estilos generales ni con los de los otros juegos. */
+
+/* La tarjeta de portada NO va bajo body.countdown-active: se ve desde el inicio.
+   .home-menu-grid son 6 columnas y cada juego declara su ancho; sin este
+   grid-column la tarjeta caería a span 1. */
+.home-menu-card[data-view-target="countdownView"] {
+  grid-column: span 3;
+  background:
+    radial-gradient(circle at 84% 20%, rgba(255, 92, 92, .28), transparent 26%),
+    radial-gradient(circle at 12% 86%, rgba(77, 148, 255, .28), transparent 30%),
+    linear-gradient(145deg, rgba(24, 30, 58, .97), rgba(46, 16, 28, .98)) !important;
+  color: #f2f5ff;
+  border-color: rgba(140, 170, 255, .36) !important;
+}
+
+.home-menu-card[data-view-target="countdownView"] strong { color: #ffd9d9; }
+
+.home-menu-card[data-view-target="countdownView"] small,
+.home-menu-card[data-view-target="countdownView"] em { color: rgba(236, 240, 255, .78) !important; }
+
+@media (max-width: 820px) {
+  .home-menu-card[data-view-target="countdownView"] {
+    grid-column: 1;
+    min-height: 132px;
+  }
+}
+
+.countdown-nav-icon {
+  background: linear-gradient(145deg, #23325f, #5a1a2a) !important;
+  color: #fff !important;
+}
+
+body.countdown-active {
+  --countdown-panel: rgba(20, 24, 44, 0.92);
+  /* Paneles fijos (sticky) necesitan fondo opaco: el translúcido deja ver lo de debajo. */
+  --countdown-panel-solid: #141a2e;
+  --countdown-border: rgba(140, 170, 255, 0.24);
+  --countdown-text: #eef2ff;
+  --countdown-muted: #aab4d6;
+  --countdown-blue: #4d94ff;
+  --countdown-blue-soft: rgba(77, 148, 255, 0.18);
+  --countdown-red: #ff5c6c;
+  --countdown-red-soft: rgba(255, 92, 108, 0.18);
+  --countdown-grey: #a6adbb;
+  --countdown-grey-soft: rgba(166, 173, 187, 0.18);
+  --countdown-accent: #ffc857;
+  --countdown-ok: #6fdca0;
+  --countdown-danger: #ff6b7d;
+}
+
+.countdown-view {
+  color: var(--countdown-text);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 24px;
+}
+
+/* El estilo global de button declara su propio display y gana al [hidden]. */
+.countdown-view button[hidden],
+.countdown-view [hidden] {
+  display: none !important;
+}
+
+/* --- Lobby ------------------------------------------------------------- */
+
+.countdown-lobby:not([hidden]),
+.countdown-game:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.countdown-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 0% 100%, rgba(77, 148, 255, .25), transparent 45%),
+    radial-gradient(circle at 100% 0%, rgba(255, 92, 108, .25), transparent 45%),
+    linear-gradient(140deg, rgba(22, 28, 54, 0.95), rgba(40, 16, 28, 0.95));
+  border: 1px solid var(--countdown-border);
+}
+
+.countdown-hero-mark {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 64px;
+  flex: none;
+  border-radius: 16px;
+  background: rgba(255, 200, 87, 0.14);
+  color: var(--countdown-accent);
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.countdown-hero h1 {
+  margin: 4px 0 6px;
+  font-size: 1.9rem;
+}
+
+.countdown-hero span {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--countdown-muted);
+}
+
+.countdown-hero p {
+  margin: 0;
+  color: var(--countdown-muted);
+  max-width: 62ch;
+}
+
+.countdown-choice:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.countdown-choice-button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--countdown-border);
+  background: var(--countdown-panel);
+  color: var(--countdown-text);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.countdown-choice-button:hover,
+.countdown-choice-button:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--countdown-accent);
+}
+
+.countdown-choice-button span[aria-hidden] {
+  font-size: 1.4rem;
+  color: var(--countdown-accent);
+}
+
+.countdown-choice-button small { color: var(--countdown-muted); }
+
+.countdown-rules {
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--countdown-border);
+  background: var(--countdown-panel);
+}
+
+.countdown-rules summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.countdown-rules-text {
+  margin: 10px 0 0;
+  white-space: pre-line;
+  color: var(--countdown-muted);
+  line-height: 1.55;
+}
+
+.countdown-form:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--countdown-border);
+  background: var(--countdown-panel);
+  max-width: 520px;
+}
+
+.countdown-form h2 { margin: 0; }
+
+.countdown-form input:not([type="radio"]):not([type="checkbox"]) {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--countdown-border);
+  background: rgba(10, 12, 24, 0.8);
+  color: var(--countdown-text);
+  font-size: 1rem;
+  min-height: 44px;
+}
+
+.countdown-form p {
+  margin: 0;
+  color: var(--countdown-muted);
+  font-size: 0.88rem;
+}
+
+.countdown-option-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.countdown-option-picker legend {
+  margin-bottom: 6px;
+  color: var(--countdown-muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.countdown-option-picker label,
+.countdown-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--countdown-border);
+  cursor: pointer;
+}
+
+/* Los estilos globales de input estiran también radios y casillas: se devuelven a su tamaño. */
+.countdown-form input[type="radio"],
+.countdown-form input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  accent-color: var(--countdown-accent);
+}
+
+.countdown-option-picker label:has(input:checked) {
+  border-color: var(--countdown-accent);
+  background: rgba(255, 200, 87, 0.12);
+}
+
+.countdown-check { border-radius: 12px; }
+
+.countdown-bot-field:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.countdown-bot-field input { width: 90px; }
+
+.countdown-form-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+/* --- Partida ----------------------------------------------------------- */
+
+.countdown-top {
+  /* Fija bajo la cabecera de la web, para que el reloj se vea siempre. */
+  position: sticky;
+  top: calc(var(--title-bar-height, 0px) + 8px);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--countdown-border);
+  background: var(--countdown-panel-solid);
+}
+
+.countdown-chip {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 10px;
+}
+
+.countdown-chip span {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--countdown-muted);
+}
+
+.countdown-timer {
+  margin-left: auto;
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  color: var(--countdown-accent);
+}
+
+.countdown-timer[data-urgent="true"] {
+  color: var(--countdown-danger);
+  animation: countdown-pulse 1s ease-in-out infinite;
+}
+
+@keyframes countdown-pulse {
+  50% { opacity: 0.45; }
+}
+
+.countdown-top-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.countdown-timer[hidden] + .countdown-top-actions { margin-left: auto; }
+
+.countdown-view-as:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px dashed var(--countdown-accent);
+  /* Opaco: fuera de los paneles la página es clara y el texto claro no se leería. */
+  background: var(--countdown-panel-solid);
+  color: var(--countdown-accent);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.countdown-view-as select {
+  flex: 1;
+  min-height: 40px;
+  border-radius: 10px;
+  background: var(--countdown-panel-solid);
+  color: var(--countdown-text);
+  border: 1px solid var(--countdown-border);
+  padding: 6px 10px;
+}
+
+.countdown-status {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: var(--countdown-text);
+  background: var(--countdown-panel);
+  border: 1px solid var(--countdown-border);
+}
+
+.countdown-status[data-tone="ok"] { border-color: var(--countdown-ok); }
+.countdown-status[data-tone="warn"] { border-color: var(--countdown-accent); }
+.countdown-status[data-tone="danger"] { border-color: var(--countdown-danger); color: #ffd3d8; }
+
+/* --- Carta ------------------------------------------------------------- */
+
+.countdown-card:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  border-radius: 20px;
+  border: 2px solid var(--countdown-border);
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 12px, transparent 12px 24px),
+    var(--countdown-panel);
+  min-height: 150px;
+}
+
+.countdown-card[data-team="blue"] {
+  border-color: var(--countdown-blue);
+  background: linear-gradient(150deg, rgba(36, 80, 170, 0.85), rgba(16, 26, 60, 0.95));
+}
+
+.countdown-card[data-team="red"] {
+  border-color: var(--countdown-red);
+  background: linear-gradient(150deg, rgba(170, 36, 56, 0.85), rgba(58, 14, 24, 0.95));
+}
+
+.countdown-card[data-team="grey"] {
+  border-color: var(--countdown-grey);
+  background: linear-gradient(150deg, rgba(90, 96, 110, 0.85), rgba(30, 32, 40, 0.95));
+}
+
+.countdown-card-team {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  opacity: 0.85;
+}
+
+.countdown-card-role {
+  font-size: 1.8rem;
+  line-height: 1.1;
+}
+
+.countdown-card[data-visible="false"] .countdown-card-role {
+  font-size: 1.1rem;
+  color: var(--countdown-muted);
+}
+
+.countdown-card-goal {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.countdown-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+
+.countdown-card .countdown-button { align-self: flex-start; }
+
+/* --- Paneles ----------------------------------------------------------- */
+
+.countdown-panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--countdown-border);
+  background: var(--countdown-panel);
+}
+
+.countdown-panel-title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.countdown-phase-text,
+.countdown-hint {
+  margin: 0;
+  color: var(--countdown-muted);
+  line-height: 1.5;
+}
+
+.countdown-hostage-info {
+  margin: 0;
+  font-weight: 700;
+  color: var(--countdown-accent);
+}
+
+.countdown-exchange {
+  margin: 0;
+  padding-left: 18px;
+  font-weight: 700;
+}
+
+.countdown-incoming:not([hidden]) {
+  border-color: var(--countdown-accent);
+  box-shadow: 0 0 0 3px rgba(255, 200, 87, 0.15);
+}
+
+.countdown-request-list,
+.countdown-player-list,
+.countdown-knowledge-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.countdown-request {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.countdown-rooms:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.countdown-room-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--countdown-border);
+  background: var(--countdown-panel);
+}
+
+.countdown-room-panel[data-mine="true"] {
+  border-color: var(--countdown-accent);
+}
+
+.countdown-room-panel[data-mine="false"] { opacity: 0.85; }
+
+.countdown-player {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.countdown-player[data-self="true"] { background: rgba(255, 200, 87, 0.08); }
+.countdown-player[data-hostage="true"] { outline: 2px dashed var(--countdown-accent); }
+
+.countdown-player-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.countdown-player-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--countdown-ok);
+}
+
+.countdown-player-dot[data-connected="false"] { background: var(--countdown-grey); }
+
+.countdown-player-name { font-weight: 700; }
+
+.countdown-player-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.countdown-badge {
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--countdown-muted);
+}
+
+.countdown-badge[data-kind="leader"] { background: rgba(255, 200, 87, 0.18); color: var(--countdown-accent); }
+.countdown-badge[data-kind="hostage"] { background: rgba(255, 200, 87, 0.25); color: #fff; }
+.countdown-badge[data-kind="offline"] { color: var(--countdown-danger); }
+.countdown-badge[data-kind="known"][data-team="blue"],
+.countdown-knowledge-list li[data-team="blue"] { background: var(--countdown-blue-soft); color: #cfe0ff; }
+.countdown-badge[data-kind="known"][data-team="red"],
+.countdown-knowledge-list li[data-team="red"] { background: var(--countdown-red-soft); color: #ffd3d8; }
+.countdown-badge[data-kind="known"][data-team="grey"],
+.countdown-knowledge-list li[data-team="grey"] { background: var(--countdown-grey-soft); color: #e6e8ee; }
+
+.countdown-knowledge-list li {
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+
+/* --- Botones ----------------------------------------------------------- */
+
+.countdown-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.countdown-button {
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--countdown-border);
+  background: transparent;
+  color: var(--countdown-text);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.countdown-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.countdown-button-ghost:hover:not(:disabled) { border-color: var(--countdown-accent); }
+
+.countdown-button-primary {
+  background: var(--countdown-accent);
+  border-color: var(--countdown-accent);
+  color: #1b1405;
+}
+
+.countdown-button-active {
+  background: rgba(255, 200, 87, 0.18);
+  border-color: var(--countdown-accent);
+  color: var(--countdown-accent);
+}
+
+.countdown-button-blue {
+  background: var(--countdown-blue);
+  border-color: var(--countdown-blue);
+  color: #fff;
+}
+
+.countdown-button-red {
+  background: var(--countdown-red);
+  border-color: var(--countdown-red);
+  color: #fff;
+}
+
+/* --- Resultado --------------------------------------------------------- */
+
+.countdown-result[data-winner="blue"] {
+  border-color: var(--countdown-blue);
+  background: linear-gradient(150deg, rgba(36, 80, 170, 0.6), var(--countdown-panel));
+}
+
+.countdown-result[data-winner="red"] {
+  border-color: var(--countdown-red);
+  background: linear-gradient(150deg, rgba(170, 36, 56, 0.6), var(--countdown-panel));
+}
+
+/* Los estilos globales de p ponen un color oscuro pensado para la página clara. */
+.countdown-result p {
+  margin: 0;
+  color: var(--countdown-text);
+}
+
+.countdown-result-title {
+  margin: 0;
+  font-size: 1.8rem;
+}
+
+.countdown-result-mine {
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+.countdown-result-mine[data-won="true"] { color: var(--countdown-ok); }
+.countdown-result-mine[data-won="false"] { color: var(--countdown-danger); }
+
+@media (max-width: 640px) {
+  .countdown-hero { flex-direction: column; align-items: flex-start; }
+  .countdown-timer { font-size: 1.6rem; }
+  .countdown-top-actions { width: 100%; justify-content: flex-end; }
+}

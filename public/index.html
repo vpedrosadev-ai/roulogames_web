@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/impostor-fixes.css">
     <link rel="stylesheet" href="/mind/mind.css">
     <link rel="stylesheet" href="/numbers/numbers.css">
+    <link rel="stylesheet" href="/countdown/countdown.css">
     <link rel="stylesheet" href="/word-duel.css">
     <link rel="stylesheet" href="/emoji-code.css">
   </head>
@@ -60,6 +61,7 @@
         <button type="button" class="nav-link" data-view-target="masterWordView"><span class="nav-icon" aria-hidden="true">M</span>Palabra maestra</button>
         <button type="button" class="nav-link" data-view-target="mindView"><span class="nav-icon mind-nav-icon" aria-hidden="true">100</span>Sincronía</button>
         <button type="button" class="nav-link" data-view-target="numbersView"><span class="nav-icon numbers-nav-icon" aria-hidden="true">42</span>Numbers</button>
+        <button type="button" class="nav-link" data-view-target="countdownView"><span class="nav-icon countdown-nav-icon" aria-hidden="true">💣</span>Cuenta Atrás</button>
         <button type="button" class="nav-link" data-view-target="emojiCodeView"><span class="nav-icon" aria-hidden="true">🎬</span>Código Emoji</button>
         <button type="button" class="nav-link" data-view-target="wordDuelView"><span class="nav-icon" aria-hidden="true">W</span>Duelo de Palabras</button>
         <button type="button" class="nav-link" data-view-target="scoreboardView"><span class="nav-icon" aria-hidden="true">#</span>Tabla de puntuacion</button>
@@ -138,6 +140,12 @@
               <strong>Numbers</strong>
               <small data-numbers-i18n="numbers.homeHint">Todos ven tu número menos tú: pregunta hasta adivinarlo</small>
               <em class="home-player-min"><span aria-hidden="true">&#128101;</span><small data-numbers-i18n="numbers.homePlayers">2-10 jugadores</small></em>
+            </button>
+            <button type="button" class="home-menu-card countdown-home-card" data-view-target="countdownView">
+              <span aria-hidden="true">💣</span>
+              <strong>Cuenta Atrás</strong>
+              <small data-countdown-i18n="countdown.homeHint">Dos salas, rehenes y un Presidente que no debe acabar junto a la Bomba</small>
+              <em class="home-player-min"><span aria-hidden="true">&#128101;</span><small data-countdown-i18n="countdown.homePlayers">6-20 jugadores</small></em>
             </button>
             <button type="button" class="home-menu-card emoji-code-home-card" data-view-target="emojiCodeView">
               <span aria-hidden="true">🎬</span>
@@ -905,6 +913,77 @@
               <button type="button" id="numbersDealButton" class="numbers-deal-button">Repartir</button>
               <p id="numbersHostHint" class="numbers-host-hint" aria-live="polite"></p>
             </section>
+          </section>
+        </section>
+
+        <section id="countdownView" class="view countdown-view" aria-labelledby="countdownTitle" hidden>
+          <section id="countdownLobby" class="countdown-lobby" aria-label="Cuenta Atrás">
+            <header class="countdown-hero">
+              <span class="countdown-hero-mark" aria-hidden="true">3·2·1</span>
+              <div>
+                <span data-countdown-i18n="countdown.eyebrow">Dos salas · equipos ocultos</span>
+                <h1 id="countdownTitle">Cuenta Atrás</h1>
+                <p data-countdown-i18n="countdown.subtitle">Azules contra Rojos en dos habitaciones.</p>
+              </div>
+            </header>
+            <div id="countdownChoice" class="countdown-choice">
+              <button type="button" id="countdownChooseCreate" class="countdown-choice-button"><span aria-hidden="true">+</span><strong data-countdown-i18n="countdown.createRoom">Crear sala</strong><small data-countdown-i18n="countdown.createRoomHint">De 6 a 20 jugadores</small></button>
+              <button type="button" id="countdownChooseJoin" class="countdown-choice-button"><span aria-hidden="true">&#8594;</span><strong data-countdown-i18n="countdown.joinRoom">Unirse a una sala</strong><small data-countdown-i18n="countdown.joinRoomHint">Usa el mismo nombre para reconectar</small></button>
+            </div>
+            <details class="countdown-rules countdown-lobby-rules">
+              <summary data-countdown-i18n="countdown.rulesTitle">Cómo se juega</summary>
+              <p class="countdown-rules-text" data-countdown-i18n="countdown.rules"></p>
+            </details>
+            <form id="countdownCreateForm" class="countdown-form" hidden>
+              <h2 data-countdown-i18n="countdown.createTitle">Crear sala</h2>
+              <input id="countdownCreateRoomName" maxlength="16" required placeholder="Nombre de la sala" data-countdown-i18n-placeholder="countdown.roomNamePlaceholder" autocomplete="off">
+              <input id="countdownCreatePlayerName" maxlength="16" required placeholder="Tu nombre" data-countdown-i18n-placeholder="countdown.playerNamePlaceholder" autocomplete="off">
+              <fieldset class="countdown-option-picker">
+                <legend data-countdown-i18n="countdown.durationLegend">Duración de las rondas</legend>
+                <label><input type="radio" name="countdownDuration" value="short"><span data-countdown-i18n="countdown.duration.short">Rápida</span></label>
+                <label><input type="radio" name="countdownDuration" value="normal" checked><span data-countdown-i18n="countdown.duration.normal">Normal</span></label>
+                <label><input type="radio" name="countdownDuration" value="long"><span data-countdown-i18n="countdown.duration.long">Larga</span></label>
+              </fieldset>
+              <label class="countdown-check"><input type="checkbox" id="countdownTestMode"><span data-countdown-i18n="countdown.testMode">Modo prueba con bots</span></label>
+              <label id="countdownBotField" class="countdown-bot-field" hidden><span data-countdown-i18n="countdown.botCount">Bots</span><input id="countdownBotCount" type="number" min="5" max="11" value="7"></label>
+              <p data-countdown-i18n="countdown.createHint">Se juega en persona.</p>
+              <div class="countdown-form-actions">
+                <button type="button" class="secondary" data-countdown-back data-countdown-i18n="countdown.back">Volver</button>
+                <button type="submit" data-countdown-i18n="countdown.createRoom">Crear sala</button>
+              </div>
+            </form>
+            <form id="countdownJoinForm" class="countdown-form" hidden>
+              <h2 data-countdown-i18n="countdown.joinTitle">Unirse a la sala</h2>
+              <input id="countdownJoinRoomName" maxlength="16" required placeholder="Nombre de la sala" data-countdown-i18n-placeholder="countdown.roomNamePlaceholder" autocomplete="off">
+              <input id="countdownJoinPlayerName" maxlength="16" required placeholder="Tu nombre" data-countdown-i18n-placeholder="countdown.playerNamePlaceholder" autocomplete="off">
+              <p data-countdown-i18n="countdown.joinHint">El mismo nombre recupera tu sesión.</p>
+              <div class="countdown-form-actions">
+                <button type="button" class="secondary" data-countdown-back data-countdown-i18n="countdown.back">Volver</button>
+                <button type="submit" data-countdown-i18n="countdown.join">Unirse</button>
+              </div>
+            </form>
+            <p id="countdownLobbyMessage" class="message" aria-live="polite"></p>
+          </section>
+
+          <section id="countdownGame" class="countdown-game" hidden>
+            <div class="countdown-top">
+              <div class="countdown-chip"><span data-countdown-i18n="countdown.room">Sala</span><strong id="countdownRoomLabel"></strong></div>
+              <div class="countdown-chip"><strong id="countdownPhaseLabel"></strong></div>
+              <strong id="countdownTimer" class="countdown-timer" role="timer" hidden></strong>
+              <div class="countdown-top-actions">
+                <button type="button" id="countdownInviteButton" class="countdown-button countdown-button-ghost" data-countdown-i18n="countdown.invite">Invitar</button>
+                <button type="button" id="countdownLeaveButton" class="countdown-button countdown-button-ghost" data-countdown-i18n="countdown.leave">Salir</button>
+              </div>
+            </div>
+            <label id="countdownViewAs" class="countdown-view-as" hidden><span data-countdown-i18n="countdown.viewAs">Ver como</span><select id="countdownViewAsSelect"></select></label>
+            <p id="countdownStatus" class="countdown-status" role="status" aria-live="polite" hidden></p>
+            <section id="countdownResult" class="countdown-panel countdown-result" hidden></section>
+            <section id="countdownCard" class="countdown-card" aria-live="polite" hidden></section>
+            <section id="countdownPhasePanel" class="countdown-panel countdown-phase-panel" hidden></section>
+            <section id="countdownIncoming" class="countdown-panel countdown-incoming" aria-live="polite" hidden></section>
+            <section id="countdownLobbyPanel" class="countdown-panel" hidden></section>
+            <div id="countdownRooms" class="countdown-rooms" hidden></div>
+            <section id="countdownKnowledge" class="countdown-panel countdown-knowledge" hidden></section>
           </section>
         </section>
 

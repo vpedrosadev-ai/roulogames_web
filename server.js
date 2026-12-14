@@ -100,6 +100,17 @@ import {
   numbersRoomResponse,
   touchNumbersRoom
 } from "./numbers-engine.js";
+import {
+  CountdownGameError,
+  applyCountdownAction,
+  countdownRoomResponse,
+  createCountdownRoom,
+  isCountdownHostConnected,
+  isCountdownRoomJoinable,
+  normalizeCountdownRoomKey,
+  readCountdownRoom,
+  touchCountdownRoom
+} from "./countdown-engine.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -664,6 +675,7 @@ const mindRooms = new Map();
 const wordDuelRooms = new Map();
 const emojiCodeRooms = new Map();
 const numbersRooms = new Map();
+const countdownRooms = new Map();
 const scoreboardRooms = new Map();
 let spotifyToken = null;
 const songGroupCache = new Map();
@@ -703,6 +715,8 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/api/emoji-code/rooms") return createEmojiCodeRoomNode(req, res);
     if (req.method === "GET" && url.pathname === "/api/numbers/rooms") return listActiveGameRooms(res, numbersRooms, isNumbersHostConnected, isNumbersRoomJoinable);
     if (req.method === "POST" && url.pathname === "/api/numbers/rooms") return createNumbersRoomNode(req, res);
+    if (req.method === "GET" && url.pathname === "/api/countdown/rooms") return listActiveGameRooms(res, countdownRooms, isCountdownHostConnected, isCountdownRoomJoinable);
+    if (req.method === "POST" && url.pathname === "/api/countdown/rooms") return createCountdownRoomNode(req, res);
     if (req.method === "GET" && url.pathname === "/api/scoreboard/rooms") return listScoreboardRooms(res);
     if (req.method === "POST" && url.pathname === "/api/scoreboard/rooms") return createScoreboardRoom(req, res);
     if (req.method === "GET" && ["/api/artists", "/api/song-groups"].includes(url.pathname)) return sendJson(res, getSongGroups());
@@ -798,6 +812,10 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && numbersRoomMatch) return getNumbersRoomNode(res, numbersRoomMatch[1], url.searchParams);
     const numbersActionMatch = url.pathname.match(/^\/api\/numbers\/rooms\/([^/]+)\/(join|deal|leave)$/);
     if (req.method === "POST" && numbersActionMatch) return handleNumbersRoomActionNode(req, res, numbersActionMatch[1], numbersActionMatch[2]);
+    const countdownRoomMatch = url.pathname.match(/^\/api\/countdown\/rooms\/([^/]+)$/);
+    if (req.method === "GET" && countdownRoomMatch) return getCountdownRoomNode(res, countdownRoomMatch[1], url.searchParams);
+    const countdownActionMatch = url.pathname.match(/^\/api\/countdown\/rooms\/([^/]+)\/(join|start|next|vote|hostages|share-request|share-respond|gamble|kick|restart|leave)$/);
+    if (req.method === "POST" && countdownActionMatch) return handleCountdownRoomActionNode(req, res, countdownActionMatch[1], countdownActionMatch[2]);
     const wordDuelRoomMatch = url.pathname.match(/^\/api\/word-duel\/rooms\/([^/]+)$/);
     if (req.method === "GET" && wordDuelRoomMatch) return getWordDuelRoomNode(res, wordDuelRoomMatch[1], url.searchParams);
     const wordDuelActionMatch = url.pathname.match(/^\/api\/word-duel\/rooms\/([^/]+)\/(join|start|proposal|guess|advance|restart|kick|leave)$/);
@@ -6225,5 +6243,59 @@ async function handleNumbersRoomActionNode(req, res, roomName, action) {
     return sendNumbersJson(res, numbersRoomResponse(room, player));
   } catch (error) {
     return sendNumbersErrorNode(res, error);
+  }
+}
+
+// --- Cuenta Atrás --------------------------------------------------------
+// Las reglas y el despacho de acciones viven en countdown-engine.js; aquí solo
+// hay persistencia en memoria. Cada respuesta es distinta para cada jugador.
+
+function sendCountdownJson(res, payload, status = 200) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store, private" });
+  res.end(JSON.stringify(payload));
+}
+
+function sendCountdownErrorNode(res, error) {
+  if (error instanceof CountdownGameError) return sendCountdownJson(res, { error: error.message }, error.status);
+  throw error;
+}
+
+async function createCountdownRoomNode(req, res) {
+  const room = createCountdownRoom(await readJson(req));
+  if (!room) return sendCountdownJson(res, { error: "Los datos de la sala o del jugador no son válidos" }, 400);
+  const existing = countdownRooms.get(room.key);
+  if (existing && isCountdownHostConnected(existing)) return sendCountdownJson(res, { error: "Ese nombre de sala ya está en uso" }, 409);
+  countdownRooms.set(room.key, room);
+  return sendCountdownJson(res, countdownRoomResponse(room, room.players[0]), 201);
+}
+
+function getCountdownRoomNode(res, roomName, searchParams) {
+  try {
+    const room = countdownRooms.get(normalizeCountdownRoomKey(decodeMindRoomPathName(roomName)));
+    if (!room) throw new CountdownGameError("Sala no encontrada", 404);
+    const query = { playerId: searchParams.get("playerId"), token: searchParams.get("token"), asPlayerId: searchParams.get("asPlayerId") };
+    const { session, viewer } = readCountdownRoom(room, query);
+    if (session) touchCountdownRoom(room, query.playerId, query.token);
+    return sendCountdownJson(res, countdownRoomResponse(room, viewer, session));
+  } catch (error) {
+    return sendCountdownErrorNode(res, error);
+  }
+}
+
+// Node es un solo proceso con el estado en memoria: el bucle de eventos ya serializa
+// las mutaciones y las acciones con basePhase descartan un avance repetido.
+async function handleCountdownRoomActionNode(req, res, roomName, action) {
+  try {
+    const key = normalizeCountdownRoomKey(decodeMindRoomPathName(roomName));
+    const room = countdownRooms.get(key);
+    if (!room) throw new CountdownGameError("Sala no encontrada", 404);
+    const result = applyCountdownAction(room, action, await readJson(req));
+    if (result.left) {
+      if (result.closeRoom) countdownRooms.delete(key);
+      return sendCountdownJson(res, { ok: true });
+    }
+    return sendCountdownJson(res, countdownRoomResponse(room, result.viewer, result.session), result.status);
+  } catch (error) {
+    return sendCountdownErrorNode(res, error);
   }
 }

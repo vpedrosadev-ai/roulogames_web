@@ -59,6 +59,18 @@ import {
   touchNumbersRoom
 } from "./numbers-engine.js";
 import {
+  COUNTDOWN_HEARTBEAT_MS,
+  CountdownGameError,
+  applyCountdownAction,
+  countdownRoomResponse,
+  createCountdownRoom,
+  isCountdownHostConnected,
+  isCountdownRoomJoinable,
+  normalizeCountdownRoomKey,
+  readCountdownRoom,
+  touchCountdownRoom
+} from "./countdown-engine.js";
+import {
   WordDuelError,
   advanceWordDuelRound,
   authenticateWordDuelPlayer,
@@ -664,6 +676,8 @@ export default {
       if (request.method === "POST" && url.pathname === "/api/emoji-code/rooms") return createEmojiCodeRoomWorker(request, env);
       if (request.method === "GET" && url.pathname === "/api/numbers/rooms") return listActiveGameRooms(env, "numbers", isNumbersHostConnected, isNumbersRoomJoinable);
       if (request.method === "POST" && url.pathname === "/api/numbers/rooms") return createNumbersRoomWorker(request, env);
+      if (request.method === "GET" && url.pathname === "/api/countdown/rooms") return listActiveGameRooms(env, "countdown", isCountdownHostConnected, isCountdownRoomJoinable);
+      if (request.method === "POST" && url.pathname === "/api/countdown/rooms") return createCountdownRoomWorker(request, env);
       if (request.method === "GET" && url.pathname === "/api/scoreboard/rooms") return listScoreboardRooms(env);
       if (request.method === "POST" && url.pathname === "/api/scoreboard/rooms") return createScoreboardRoom(request, env);
       if (request.method === "GET" && ["/api/artists", "/api/song-groups"].includes(url.pathname)) return json(getSongGroups());
@@ -764,6 +778,10 @@ export default {
       if (request.method === "GET" && numbersRoomMatch) return getNumbersRoomWorker(numbersRoomMatch[1], request, env);
       const numbersActionMatch = url.pathname.match(/^\/api\/numbers\/rooms\/([^/]+)\/(join|deal|leave)$/);
       if (request.method === "POST" && numbersActionMatch) return handleNumbersRoomActionWorker(request, numbersActionMatch[1], numbersActionMatch[2], env);
+      const countdownRoomMatch = url.pathname.match(/^\/api\/countdown\/rooms\/([^/]+)$/);
+      if (request.method === "GET" && countdownRoomMatch) return getCountdownRoomWorker(countdownRoomMatch[1], request, env);
+      const countdownActionMatch = url.pathname.match(/^\/api\/countdown\/rooms\/([^/]+)\/(join|start|next|vote|hostages|share-request|share-respond|gamble|kick|restart|leave)$/);
+      if (request.method === "POST" && countdownActionMatch) return handleCountdownRoomActionWorker(request, countdownActionMatch[1], countdownActionMatch[2], env);
       const wordDuelRoomMatch = url.pathname.match(/^\/api\/word-duel\/rooms\/([^/]+)$/);
       if (request.method === "GET" && wordDuelRoomMatch) return getWordDuelRoomWorker(wordDuelRoomMatch[1], request, env);
       const wordDuelActionMatch = url.pathname.match(/^\/api\/word-duel\/rooms\/([^/]+)\/(join|start|proposal|guess|advance|restart|kick|leave)$/);
@@ -5493,6 +5511,120 @@ async function saveNumbersRoomWorker(room, env, create = false) {
   } else {
     result = await env.LEADERBOARD_DB.prepare("UPDATE multiplayer_rooms SET state_json = ?, updated_at = ? WHERE room_key = ? AND updated_at = ?")
       .bind(stateJson, version, numbersStorageKey(room.key), previousVersion).run();
+  }
+  const changed = Number(result?.meta?.changes ?? result?.changes ?? 0) > 0;
+  if (changed) room._version = version;
+  return changed;
+}
+
+// --- Cuenta Atrás ----------------------------------------------------------
+// Mismo esquema que Numbers: una fila JSON por sala con prefijo "countdown:" y
+// escritura optimista que reejecuta toda la mutación contra el estado fresco.
+// Las reglas y el despacho viven en countdown-engine.js, compartido con server.js.
+
+function countdownJson(payload, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store, private" }
+  });
+}
+
+function countdownWorkerError(error) {
+  if (error instanceof CountdownGameError) return countdownJson({ error: error.message }, error.status);
+  throw error;
+}
+
+function countdownStorageKey(key) {
+  return `countdown:${key}`;
+}
+
+async function createCountdownRoomWorker(request, env) {
+  if (!env.LEADERBOARD_DB) return countdownJson({ error: "El almacenamiento de salas no está configurado" }, 503);
+  const room = createCountdownRoom(await request.json().catch(() => ({})));
+  if (!room) return countdownJson({ error: "Los datos de la sala o del jugador no son válidos" }, 400);
+  const existing = await loadCountdownRoomWorker(room.key, env);
+  if (existing && isCountdownHostConnected(existing)) return countdownJson({ error: "Ese nombre de sala ya está en uso" }, 409);
+  if (existing) await env.LEADERBOARD_DB.prepare("DELETE FROM multiplayer_rooms WHERE room_key = ?").bind(countdownStorageKey(room.key)).run();
+  const saved = await saveCountdownRoomWorker(room, env, true);
+  if (!saved) return countdownJson({ error: "No se pudo crear la sala" }, 409);
+  return countdownJson(countdownRoomResponse(room, room.players[0]), 201);
+}
+
+// El sondeo es la petición más frecuente: solo escribe en D1 si venció una fase con
+// reloj (fin de ronda, fin de pausa) o si el lastSeen guardado ya es viejo.
+async function getCountdownRoomWorker(roomName, request, env) {
+  if (!env.LEADERBOARD_DB) return countdownJson({ error: "El almacenamiento de salas no está configurado" }, 503);
+  const url = new URL(request.url);
+  const key = normalizeCountdownRoomKey(decodeMindRoomPathName(roomName));
+  const query = { playerId: url.searchParams.get("playerId"), token: url.searchParams.get("token"), asPlayerId: url.searchParams.get("asPlayerId") };
+  try {
+    const room = await loadCountdownRoomWorker(key, env);
+    if (!room) throw new CountdownGameError("Sala no encontrada", 404);
+    const read = readCountdownRoom(room, query);
+    const staleHeartbeat = read.session && Date.now() - Number(read.session.lastSeen || 0) > COUNTDOWN_HEARTBEAT_MS;
+    if (!read.changed && !staleHeartbeat) return countdownJson(countdownRoomResponse(room, read.viewer, read.session));
+    const result = await mutateCountdownRoomWorker(key, env, (fresh) => {
+      const freshRead = readCountdownRoom(fresh, query);
+      if (freshRead.session) touchCountdownRoom(fresh, query.playerId, query.token);
+      return freshRead;
+    });
+    return countdownJson(countdownRoomResponse(result.room, result.value.viewer, result.value.session));
+  } catch (error) {
+    return countdownWorkerError(error);
+  }
+}
+
+async function handleCountdownRoomActionWorker(request, roomName, action, env) {
+  if (!env.LEADERBOARD_DB) return countdownJson({ error: "El almacenamiento de salas no está configurado" }, 503);
+  const body = await request.json().catch(() => ({}));
+  const key = normalizeCountdownRoomKey(decodeMindRoomPathName(roomName));
+  try {
+    const result = await mutateCountdownRoomWorker(key, env, (room) => applyCountdownAction(room, action, body));
+    if (result.value.left) {
+      if (result.value.closeRoom) {
+        await env.LEADERBOARD_DB.prepare("DELETE FROM multiplayer_rooms WHERE room_key = ?").bind(countdownStorageKey(key)).run();
+      }
+      return countdownJson({ ok: true });
+    }
+    return countdownJson(countdownRoomResponse(result.room, result.value.viewer, result.value.session), result.value.status);
+  } catch (error) {
+    return countdownWorkerError(error);
+  }
+}
+
+async function mutateCountdownRoomWorker(key, env, mutator) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const room = await loadCountdownRoomWorker(key, env);
+    if (!room) throw new CountdownGameError("Sala no encontrada", 404);
+    const value = mutator(room);
+    if (await saveCountdownRoomWorker(room, env)) return { room, value };
+  }
+  throw new CountdownGameError("La sala cambió al mismo tiempo. Inténtalo de nuevo.", 409);
+}
+
+async function loadCountdownRoomWorker(key, env) {
+  const row = await env.LEADERBOARD_DB.prepare("SELECT state_json AS stateJson, updated_at AS updatedAt FROM multiplayer_rooms WHERE room_key = ?")
+    .bind(countdownStorageKey(key)).first();
+  if (!row?.stateJson) return null;
+  try {
+    return { ...JSON.parse(row.stateJson), _version: Number(row.updatedAt || 0) };
+  } catch {
+    return null;
+  }
+}
+
+async function saveCountdownRoomWorker(room, env, create = false) {
+  const previousVersion = Number(room._version || 0);
+  const version = Math.max(Date.now(), previousVersion + 1);
+  room.updatedAt = version;
+  const stateJson = JSON.stringify(room, (key, value) => key === "_version" ? undefined : value);
+  let result;
+  if (create) {
+    result = await env.LEADERBOARD_DB.prepare("INSERT INTO multiplayer_rooms (room_key, state_json, updated_at) VALUES (?, ?, ?)")
+      .bind(countdownStorageKey(room.key), stateJson, version).run();
+  } else {
+    result = await env.LEADERBOARD_DB.prepare("UPDATE multiplayer_rooms SET state_json = ?, updated_at = ? WHERE room_key = ? AND updated_at = ?")
+      .bind(stateJson, version, countdownStorageKey(room.key), previousVersion).run();
   }
   const changed = Number(result?.meta?.changes ?? result?.changes ?? 0) > 0;
   if (changed) room._version = version;
