@@ -66,6 +66,16 @@ export function createCountdownController({ getLanguage, showView } = {}) {
   let clockOffset = 0;
   let deadlinePolled = 0;
   let lastSignature = "";
+  // Cambia cada vez que la sesión se sustituye (entrar, salir, perderla, cambiar de
+  // punto de vista). Cancelar el temporizador no cancela un fetch ya enviado: su
+  // respuesta llegaría tarde y resucitaría la sesión vieja. Cada petición recuerda la
+  // generación con la que salió y su resultado se descarta si ya no es la actual.
+  let generation = 0;
+
+  function nextGeneration() {
+    generation += 1;
+    return generation;
+  }
 
   // --- Sesión ------------------------------------------------------------
 
@@ -108,9 +118,14 @@ export function createCountdownController({ getLanguage, showView } = {}) {
   async function pollRoom() {
     if (!session || !active) return;
     clearTimeout(pollTimer);
+    const requestGeneration = generation;
     try {
-      applyState(await api.fetchRoom(session.roomName, session));
+      const payload = await api.fetchRoom(session.roomName, session);
+      // La sesión cambió mientras tanto: la sesión nueva lleva su propio sondeo.
+      if (requestGeneration !== generation) return;
+      applyState(payload);
     } catch (error) {
+      if (requestGeneration !== generation) return;
       if (error.status === 401 || error.status === 404) {
         dropSession(error.status === 401 ? translate("countdown.sessionLost") : error.message);
         return;
@@ -144,6 +159,7 @@ export function createCountdownController({ getLanguage, showView } = {}) {
   function dropSession(message) {
     const roomName = session?.roomName || "";
     if (roomName) clearSession(roomName);
+    nextGeneration();
     session = null;
     state = null;
     clearInterval(tickTimer);
@@ -592,6 +608,7 @@ export function createCountdownController({ getLanguage, showView } = {}) {
   // --- Acciones ----------------------------------------------------------
 
   function enterRoom(payload) {
+    nextGeneration();
     state = null;
     setStatus("");
     applyState(payload);
@@ -604,11 +621,16 @@ export function createCountdownController({ getLanguage, showView } = {}) {
   async function restore(roomName) {
     const stored = readSession(roomName);
     if (!stored?.token) return false;
+    const requestGeneration = nextGeneration();
     try {
       session = stored;
-      enterRoom(await api.fetchRoom(roomName, stored));
+      const payload = await api.fetchRoom(roomName, stored);
+      // Si mientras tanto entró en otra sala o salió, esta restauración ya no vale.
+      if (requestGeneration !== generation) return true;
+      enterRoom(payload);
       return true;
     } catch {
+      if (requestGeneration !== generation) return true;
       session = null;
       clearSession(roomName);
       return false;
@@ -635,9 +657,13 @@ export function createCountdownController({ getLanguage, showView } = {}) {
     if (!session || !state || busy) return;
     busy = true;
     render();
+    const requestGeneration = generation;
     try {
-      applyState(await request());
+      const payload = await request();
+      if (requestGeneration !== generation) return;
+      applyState(payload);
     } catch (error) {
+      if (requestGeneration !== generation) return;
       if (error.status === 401) {
         dropSession(translate("countdown.sessionLost"));
         return;
@@ -685,6 +711,7 @@ export function createCountdownController({ getLanguage, showView } = {}) {
       // Best-effort: si falla, los demás lo verán desconectado por lastSeen.
       api.leaveRoom(current.roomName, current).catch(() => {});
     }
+    nextGeneration();
     session = null;
     state = null;
     setStatus("");
@@ -735,6 +762,8 @@ export function createCountdownController({ getLanguage, showView } = {}) {
   elements.viewAsSelect?.addEventListener("change", () => {
     if (!session || !state) return;
     const target = elements.viewAsSelect.value;
+    // Un sondeo en vuelo del punto de vista anterior devolvería al jugador antiguo.
+    nextGeneration();
     session = { ...session, asPlayerId: target === state.player.id ? "" : target };
     cardVisible = false;
     pollRoom();
