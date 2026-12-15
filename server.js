@@ -4972,12 +4972,19 @@ async function resolveFfmpegLocation() {
   return binDir || "";
 }
 
+// Returns "" when no Deno binary exists, so the caller omits --js-runtimes and
+// yt-dlp falls back to its own detection (a `deno` on PATH, as on Linux).
 async function resolveDeno() {
-  return findFirstExisting([
+  const candidates = [
     process.env.DENO_BIN,
-    path.join(process.env.LOCALAPPDATA || "", "Microsoft", "WinGet", "Packages", "DenoLand.Deno_Microsoft.Winget.Source_8wekyb3d8bbwe", "deno.exe"),
-    ""
-  ]);
+    process.env.LOCALAPPDATA
+      ? path.join(process.env.LOCALAPPDATA, "Microsoft", "WinGet", "Packages", "DenoLand.Deno_Microsoft.Winget.Source_8wekyb3d8bbwe", "deno.exe")
+      : ""
+  ];
+  for (const candidate of candidates.filter(Boolean)) {
+    if (await pathExists(candidate)) return candidate;
+  }
+  return "";
 }
 
 async function findFirstExisting(candidates) {
