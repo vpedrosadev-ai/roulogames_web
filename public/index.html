@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="/mind/mind.css">
     <link rel="stylesheet" href="/numbers/numbers.css">
     <link rel="stylesheet" href="/countdown/countdown.css">
+    <link rel="stylesheet" href="/belowzero/belowzero.css">
     <link rel="stylesheet" href="/word-duel.css">
     <link rel="stylesheet" href="/emoji-code.css">
   </head>
@@ -62,6 +63,7 @@
         <button type="button" class="nav-link" data-view-target="mindView"><span class="nav-icon mind-nav-icon" aria-hidden="true">100</span>Sincronía</button>
         <button type="button" class="nav-link" data-view-target="numbersView"><span class="nav-icon numbers-nav-icon" aria-hidden="true">42</span>Numbers</button>
         <button type="button" class="nav-link" data-view-target="countdownView"><span class="nav-icon countdown-nav-icon" aria-hidden="true">💣</span>Cuenta Atrás</button>
+        <button type="button" class="nav-link" data-view-target="belowzeroView"><span class="nav-icon belowzero-nav-icon" aria-hidden="true">−2</span>Bajo Cero</button>
         <button type="button" class="nav-link" data-view-target="emojiCodeView"><span class="nav-icon" aria-hidden="true">🎬</span>Código Emoji</button>
         <button type="button" class="nav-link" data-view-target="wordDuelView"><span class="nav-icon" aria-hidden="true">W</span>Duelo de Palabras</button>
         <button type="button" class="nav-link" data-view-target="scoreboardView"><span class="nav-icon" aria-hidden="true">#</span>Tabla de puntuacion</button>
@@ -146,6 +148,12 @@
               <strong>Cuenta Atrás</strong>
               <small data-countdown-i18n="countdown.homeHint">Dos salas, rehenes y un Presidente que no debe acabar junto a la Bomba</small>
               <em class="home-player-min"><span aria-hidden="true">&#128101;</span><small data-countdown-i18n="countdown.homePlayers">6-20 jugadores</small></em>
+            </button>
+            <button type="button" class="home-menu-card belowzero-home-card" data-view-target="belowzeroView">
+              <span aria-hidden="true"><svg class="belowzero-snowflake" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M9 3.500l3 3 3-3M9 20.500l3-3 3 3"></path></svg></span>
+              <strong>Bajo Cero</strong>
+              <small data-belowzero-i18n="belowzero.homeHint">Cambia tus cartas a ciegas y quédate con los números más fríos</small>
+              <em class="home-player-min"><span aria-hidden="true">&#128101;</span><small data-belowzero-i18n="belowzero.homePlayers">2-8 jugadores</small></em>
             </button>
             <button type="button" class="home-menu-card emoji-code-home-card" data-view-target="emojiCodeView">
               <span aria-hidden="true">🎬</span>
@@ -913,6 +921,79 @@
               <button type="button" id="numbersDealButton" class="numbers-deal-button">Repartir</button>
               <p id="numbersHostHint" class="numbers-host-hint" aria-live="polite"></p>
             </section>
+          </section>
+        </section>
+
+        <section id="belowzeroView" class="view belowzero-view" aria-labelledby="belowzeroTitle" hidden>
+          <section id="belowzeroLobby" class="belowzero-lobby" aria-label="Bajo Cero">
+            <header class="belowzero-hero">
+              <span class="belowzero-hero-mark" aria-hidden="true"><svg class="belowzero-snowflake" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M9 3.500l3 3 3-3M9 20.500l3-3 3 3"></path></svg></span>
+              <div>
+                <span data-belowzero-i18n="belowzero.eyebrow">Cartas · cuanto más frío, mejor</span>
+                <h1 id="belowzeroTitle">Bajo Cero</h1>
+                <p data-belowzero-i18n="belowzero.subtitle">Cambia tus cartas a ciegas y quédate con los números más fríos.</p>
+              </div>
+            </header>
+            <div id="belowzeroChoice" class="belowzero-choice">
+              <button type="button" id="belowzeroChooseCreate" class="belowzero-choice-button"><span aria-hidden="true">+</span><strong data-belowzero-i18n="belowzero.createRoom">Crear sala</strong><small data-belowzero-i18n="belowzero.createRoomHint">De 2 a 8 jugadores</small></button>
+              <button type="button" id="belowzeroChooseJoin" class="belowzero-choice-button"><span aria-hidden="true">&#8594;</span><strong data-belowzero-i18n="belowzero.joinRoom">Unirse a una sala</strong><small data-belowzero-i18n="belowzero.joinRoomHint">Usa el mismo nombre para reconectar</small></button>
+            </div>
+            <form id="belowzeroCreateForm" class="belowzero-form" hidden>
+              <h2 data-belowzero-i18n="belowzero.createRoom">Crear sala</h2>
+              <label><span data-belowzero-i18n="belowzero.roomName">Nombre de la sala</span><input id="belowzeroCreateRoomName" maxlength="16" required autocomplete="off"></label>
+              <label><span data-belowzero-i18n="belowzero.playerName">Tu nombre</span><input id="belowzeroCreatePlayerName" maxlength="16" required autocomplete="off"></label>
+              <label class="belowzero-check"><input type="checkbox" id="belowzeroTestMode"><span data-belowzero-i18n="belowzero.testMode">Modo prueba con bots (un solo dispositivo)</span></label>
+              <label id="belowzeroBotField" class="belowzero-bot-field" hidden><span data-belowzero-i18n="belowzero.botCount">Bots</span><input id="belowzeroBotCount" type="number" min="1" max="7" value="3" inputmode="numeric"></label>
+              <p data-belowzero-i18n="belowzero.createHint">Cada jugador necesita su propio móvil.</p>
+              <div class="belowzero-form-actions">
+                <button type="button" class="belowzero-button belowzero-button-secondary" data-belowzero-back data-belowzero-i18n="belowzero.back">Volver</button>
+                <button type="submit" class="belowzero-button belowzero-button-primary" data-belowzero-i18n="belowzero.createRoom">Crear sala</button>
+              </div>
+            </form>
+            <form id="belowzeroJoinForm" class="belowzero-form" hidden>
+              <h2 data-belowzero-i18n="belowzero.joinRoom">Unirse a una sala</h2>
+              <label><span data-belowzero-i18n="belowzero.roomName">Nombre de la sala</span><input id="belowzeroJoinRoomName" maxlength="16" required autocomplete="off"></label>
+              <label><span data-belowzero-i18n="belowzero.playerName">Tu nombre</span><input id="belowzeroJoinPlayerName" maxlength="16" required autocomplete="off"></label>
+              <p data-belowzero-i18n="belowzero.joinHint">El mismo nombre de sala y jugador recupera tus cartas y tus puntos.</p>
+              <div class="belowzero-form-actions">
+                <button type="button" class="belowzero-button belowzero-button-secondary" data-belowzero-back data-belowzero-i18n="belowzero.back">Volver</button>
+                <button type="submit" class="belowzero-button belowzero-button-primary" data-belowzero-i18n="belowzero.join">Unirse</button>
+              </div>
+            </form>
+            <p id="belowzeroLobbyMessage" class="message" aria-live="polite"></p>
+            <details class="belowzero-rules">
+              <summary data-belowzero-i18n="belowzero.rulesTitle">Cómo se juega</summary>
+              <p class="belowzero-rules-text" data-belowzero-i18n="belowzero.rules"></p>
+            </details>
+          </section>
+
+          <section id="belowzeroGame" class="belowzero-game" hidden>
+            <header class="belowzero-top">
+              <div><strong id="belowzeroRoomLabel"></strong><span id="belowzeroRoundLabel"></span></div>
+              <div class="belowzero-top-actions">
+                <button type="button" id="belowzeroInviteButton" class="belowzero-button belowzero-button-small" data-belowzero-i18n="belowzero.invite">Invitar</button>
+                <button type="button" id="belowzeroLeaveButton" class="belowzero-button belowzero-button-small" data-belowzero-i18n="belowzero.leave">Salir</button>
+              </div>
+            </header>
+            <p id="belowzeroStatus" class="belowzero-status" role="status" hidden></p>
+            <div id="belowzeroPanel" class="belowzero-panel"></div>
+            <div id="belowzeroTable" class="belowzero-table" hidden>
+              <div id="belowzeroRivals" class="belowzero-rivals"></div>
+              <div id="belowzeroPiles" class="belowzero-piles"></div>
+              <div class="belowzero-messages">
+                <p id="belowzeroLog" class="belowzero-log" aria-live="polite"></p>
+                <p id="belowzeroBanner" class="belowzero-banner" role="status"></p>
+                <div id="belowzeroSkip" hidden></div>
+              </div>
+              <section class="belowzero-board" aria-label="Tus cartas" data-belowzero-i18n-label="belowzero.board">
+                <div id="belowzeroCards" class="belowzero-cards"></div>
+                <div id="belowzeroScore" class="belowzero-score"></div>
+              </section>
+            </div>
+            <dialog id="belowzeroRivalDialog" class="belowzero-dialog">
+              <div id="belowzeroRivalBody" class="belowzero-dialog-body"></div>
+              <button type="button" class="belowzero-button belowzero-button-secondary" data-belowzero-close data-belowzero-i18n="belowzero.close">Cerrar</button>
+            </dialog>
           </section>
         </section>
 

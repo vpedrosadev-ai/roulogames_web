@@ -1,6 +1,7 @@
 ﻿import { createMindController } from "./mind/mind.js";
 import { createNumbersController } from "./numbers/numbers.js";
 import { createCountdownController } from "./countdown/countdown.js";
+import { createBelowZeroController } from "./belowzero/belowzero.js";
 
 const navLinks = document.querySelectorAll(".nav-link");
 const homeMenuCards = document.querySelectorAll(".home-menu-card");
@@ -2441,6 +2442,11 @@ const countdownController = createCountdownController({
   getLanguage: () => currentLanguage,
   showView: (targetId) => showView(targetId)
 });
+// Y Bajo Cero (public/belowzero/).
+const belowZeroController = createBelowZeroController({
+  getLanguage: () => currentLanguage,
+  showView: (targetId) => showView(targetId)
+});
 
 prepareGameSetupLayout();
 
@@ -2464,6 +2470,7 @@ titleHomeLinks.forEach((link) => {
     url.searchParams.delete("mind");
     url.searchParams.delete("numbers");
     url.searchParams.delete("countdown");
+    url.searchParams.delete("belowzero");
     window.history.replaceState({}, "", url);
     showView("homeView");
     closeMobileNavMenu();
@@ -3934,6 +3941,7 @@ function renderimpostorPlayers(players, currentPlayer, status, liveVotes = []) {
     chip.querySelector("strong").textContent = player.name;
     chip.querySelector("small").textContent = roleText;
     chip.querySelector("b").textContent = voteText;
+
     return chip;
   });
   const controls = impostorRoom?.test?.enabled
@@ -9097,6 +9105,7 @@ function applyLanguage() {
   mindController.applyLanguage();
   numbersController.applyLanguage();
   countdownController.applyLanguage();
+  belowZeroController.applyLanguage();
   if (impostorRoom && !document.querySelector("#impostorView")?.hidden) renderimpostorRoom(impostorRoom);
   if (scoreboardRoom && !document.querySelector("#scoreboardView")?.hidden) renderScoreboardRoom(scoreboardRoom);
 }
@@ -9287,6 +9296,7 @@ function showView(targetId) {
   if (targetId !== "mindView" && document.querySelector("#mindView")?.classList.contains("active")) mindController.leaveView();
   if (targetId !== "numbersView" && document.querySelector("#numbersView")?.classList.contains("active")) numbersController.leaveView();
   if (targetId !== "countdownView" && document.querySelector("#countdownView")?.classList.contains("active")) countdownController.leaveView();
+  if (targetId !== "belowzeroView" && document.querySelector("#belowzeroView")?.classList.contains("active")) belowZeroController.leaveView();
   document.body.classList.toggle("arcade-game-active", targetId === "gameView");
   document.body.classList.toggle("impostor-active", targetId === "impostorView");
   document.body.classList.toggle("resistance-active", targetId === "resistanceView");
@@ -9296,6 +9306,7 @@ function showView(targetId) {
   document.body.classList.toggle("mind-active", targetId === "mindView");
   document.body.classList.toggle("numbers-active", targetId === "numbersView");
   document.body.classList.toggle("countdown-active", targetId === "countdownView");
+  document.body.classList.toggle("belowzero-active", targetId === "belowzeroView");
 
   views.forEach((view) => {
     const active = view.id === targetId;
@@ -9317,6 +9328,7 @@ function showView(targetId) {
   if (targetId === "mindView") mindController.enterView();
   if (targetId === "numbersView") numbersController.enterView();
   if (targetId === "countdownView") countdownController.enterView();
+  if (targetId === "belowzeroView") belowZeroController.enterView();
   if (targetId === "scoreboardView") window.scrollTo(0, 0);
   updateViewportChromeVars();
 }
@@ -12058,5 +12070,6 @@ applyScoreboardRoomFromUrl();
 mindController.applyRoomFromUrl();
 numbersController.applyRoomFromUrl();
 countdownController.applyRoomFromUrl();
+belowZeroController.applyRoomFromUrl();
 setGameBusy(true);
 loadSongGroups();

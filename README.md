@@ -10,6 +10,7 @@ Browser party-game collection, including:
 - Sincronía (2-6 players, cooperative, one device each)
 - Código Emoji (películas, códigos solo con emojis y roles rotativos)
 - Duelo de Palabras (Wordle multijugador simultáneo)
+- Bajo Cero (cartas, 2-8 jugadores: quédate con los números más bajos)
 - Shared scoreboard
 
 ## Development

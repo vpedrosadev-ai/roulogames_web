@@ -111,6 +111,17 @@ import {
   readCountdownRoom,
   touchCountdownRoom
 } from "./countdown-engine.js";
+import {
+  BelowZeroGameError,
+  applyBelowZeroAction,
+  belowZeroRoomResponse,
+  createBelowZeroRoom,
+  isBelowZeroHostConnected,
+  isBelowZeroRoomJoinable,
+  normalizeBelowZeroRoomKey,
+  readBelowZeroRoom,
+  touchBelowZeroRoom
+} from "./belowzero-engine.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -676,6 +687,7 @@ const wordDuelRooms = new Map();
 const emojiCodeRooms = new Map();
 const numbersRooms = new Map();
 const countdownRooms = new Map();
+const belowZeroRooms = new Map();
 const scoreboardRooms = new Map();
 let spotifyToken = null;
 const songGroupCache = new Map();
@@ -717,6 +729,8 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/api/numbers/rooms") return createNumbersRoomNode(req, res);
     if (req.method === "GET" && url.pathname === "/api/countdown/rooms") return listActiveGameRooms(res, countdownRooms, isCountdownHostConnected, isCountdownRoomJoinable);
     if (req.method === "POST" && url.pathname === "/api/countdown/rooms") return createCountdownRoomNode(req, res);
+    if (req.method === "GET" && url.pathname === "/api/belowzero/rooms") return listActiveGameRooms(res, belowZeroRooms, isBelowZeroHostConnected, isBelowZeroRoomJoinable);
+    if (req.method === "POST" && url.pathname === "/api/belowzero/rooms") return createBelowZeroRoomNode(req, res);
     if (req.method === "GET" && url.pathname === "/api/scoreboard/rooms") return listScoreboardRooms(res);
     if (req.method === "POST" && url.pathname === "/api/scoreboard/rooms") return createScoreboardRoom(req, res);
     if (req.method === "GET" && ["/api/artists", "/api/song-groups"].includes(url.pathname)) return sendJson(res, getSongGroups());
@@ -816,6 +830,10 @@ const server = createServer(async (req, res) => {
     if (req.method === "GET" && countdownRoomMatch) return getCountdownRoomNode(res, countdownRoomMatch[1], url.searchParams);
     const countdownActionMatch = url.pathname.match(/^\/api\/countdown\/rooms\/([^/]+)\/(join|start|next|vote|hostages|share-request|share-respond|gamble|kick|restart|leave)$/);
     if (req.method === "POST" && countdownActionMatch) return handleCountdownRoomActionNode(req, res, countdownActionMatch[1], countdownActionMatch[2]);
+    const belowZeroRoomMatch = url.pathname.match(/^\/api\/belowzero\/rooms\/([^/]+)$/);
+    if (req.method === "GET" && belowZeroRoomMatch) return getBelowZeroRoomNode(res, belowZeroRoomMatch[1], url.searchParams);
+    const belowZeroActionMatch = url.pathname.match(/^\/api\/belowzero\/rooms\/([^/]+)\/(join|limit|start|reveal|draw|place|discard|next-round|skip|kick|restart|leave)$/);
+    if (req.method === "POST" && belowZeroActionMatch) return handleBelowZeroRoomActionNode(req, res, belowZeroActionMatch[1], belowZeroActionMatch[2]);
     const wordDuelRoomMatch = url.pathname.match(/^\/api\/word-duel\/rooms\/([^/]+)$/);
     if (req.method === "GET" && wordDuelRoomMatch) return getWordDuelRoomNode(res, wordDuelRoomMatch[1], url.searchParams);
     const wordDuelActionMatch = url.pathname.match(/^\/api\/word-duel\/rooms\/([^/]+)\/(join|start|proposal|guess|advance|restart|kick|leave)$/);
@@ -6297,5 +6315,58 @@ async function handleCountdownRoomActionNode(req, res, roomName, action) {
     return sendCountdownJson(res, countdownRoomResponse(room, result.viewer, result.session), result.status);
   } catch (error) {
     return sendCountdownErrorNode(res, error);
+  }
+}
+
+// --- Bajo Cero ---------------------------------------------------------------
+// Las reglas y el despacho de acciones viven en belowzero-engine.js; aquí solo
+// se guarda la sala en memoria y se responde sin caché (lleva datos privados).
+
+function sendBelowZeroJson(res, payload, status = 200) {
+  res.setHeader("Cache-Control", "no-store, private");
+  return sendJson(res, payload, status);
+}
+
+function sendBelowZeroErrorNode(res, error) {
+  if (error instanceof BelowZeroGameError) return sendBelowZeroJson(res, { error: error.message }, error.status);
+  throw error;
+}
+
+async function createBelowZeroRoomNode(req, res) {
+  const room = createBelowZeroRoom(await readJson(req));
+  if (!room) return sendBelowZeroJson(res, { error: "Los datos de la sala o del jugador no son válidos" }, 400);
+  const existing = belowZeroRooms.get(room.key);
+  if (existing && isBelowZeroHostConnected(existing)) return sendBelowZeroJson(res, { error: "Ese nombre de sala ya está en uso" }, 409);
+  belowZeroRooms.set(room.key, room);
+  return sendBelowZeroJson(res, belowZeroRoomResponse(room, room.players[0]), 201);
+}
+
+function getBelowZeroRoomNode(res, roomName, searchParams) {
+  try {
+    const room = belowZeroRooms.get(normalizeBelowZeroRoomKey(decodeMindRoomPathName(roomName)));
+    if (!room) throw new BelowZeroGameError("Sala no encontrada", 404);
+    const query = { playerId: searchParams.get("playerId"), token: searchParams.get("token") };
+    const { player } = readBelowZeroRoom(room, query);
+    if (player) touchBelowZeroRoom(room, query.playerId, query.token);
+    return sendBelowZeroJson(res, belowZeroRoomResponse(room, player));
+  } catch (error) {
+    return sendBelowZeroErrorNode(res, error);
+  }
+}
+
+async function handleBelowZeroRoomActionNode(req, res, roomName, action) {
+  try {
+    const body = await readJson(req);
+    const key = normalizeBelowZeroRoomKey(decodeMindRoomPathName(roomName));
+    const room = belowZeroRooms.get(key);
+    if (!room) throw new BelowZeroGameError("Sala no encontrada", 404);
+    const result = applyBelowZeroAction(room, action, body || {});
+    if (result.left) {
+      if (result.closeRoom) belowZeroRooms.delete(key);
+      return sendBelowZeroJson(res, { ok: true });
+    }
+    return sendBelowZeroJson(res, belowZeroRoomResponse(room, result.player), result.status);
+  } catch (error) {
+    return sendBelowZeroErrorNode(res, error);
   }
 }

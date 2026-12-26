@@ -71,6 +71,18 @@ import {
   touchCountdownRoom
 } from "./countdown-engine.js";
 import {
+  BELOWZERO_HEARTBEAT_MS,
+  BelowZeroGameError,
+  applyBelowZeroAction,
+  belowZeroRoomResponse,
+  createBelowZeroRoom,
+  isBelowZeroHostConnected,
+  isBelowZeroRoomJoinable,
+  normalizeBelowZeroRoomKey,
+  readBelowZeroRoom,
+  touchBelowZeroRoom
+} from "./belowzero-engine.js";
+import {
   WordDuelError,
   advanceWordDuelRound,
   authenticateWordDuelPlayer,
@@ -678,6 +690,8 @@ export default {
       if (request.method === "POST" && url.pathname === "/api/numbers/rooms") return createNumbersRoomWorker(request, env);
       if (request.method === "GET" && url.pathname === "/api/countdown/rooms") return listActiveGameRooms(env, "countdown", isCountdownHostConnected, isCountdownRoomJoinable);
       if (request.method === "POST" && url.pathname === "/api/countdown/rooms") return createCountdownRoomWorker(request, env);
+      if (request.method === "GET" && url.pathname === "/api/belowzero/rooms") return listActiveGameRooms(env, "belowzero", isBelowZeroHostConnected, isBelowZeroRoomJoinable);
+      if (request.method === "POST" && url.pathname === "/api/belowzero/rooms") return createBelowZeroRoomWorker(request, env);
       if (request.method === "GET" && url.pathname === "/api/scoreboard/rooms") return listScoreboardRooms(env);
       if (request.method === "POST" && url.pathname === "/api/scoreboard/rooms") return createScoreboardRoom(request, env);
       if (request.method === "GET" && ["/api/artists", "/api/song-groups"].includes(url.pathname)) return json(getSongGroups());
@@ -782,6 +796,10 @@ export default {
       if (request.method === "GET" && countdownRoomMatch) return getCountdownRoomWorker(countdownRoomMatch[1], request, env);
       const countdownActionMatch = url.pathname.match(/^\/api\/countdown\/rooms\/([^/]+)\/(join|start|next|vote|hostages|share-request|share-respond|gamble|kick|restart|leave)$/);
       if (request.method === "POST" && countdownActionMatch) return handleCountdownRoomActionWorker(request, countdownActionMatch[1], countdownActionMatch[2], env);
+      const belowZeroRoomMatch = url.pathname.match(/^\/api\/belowzero\/rooms\/([^/]+)$/);
+      if (request.method === "GET" && belowZeroRoomMatch) return getBelowZeroRoomWorker(belowZeroRoomMatch[1], request, env);
+      const belowZeroActionMatch = url.pathname.match(/^\/api\/belowzero\/rooms\/([^/]+)\/(join|limit|start|reveal|draw|place|discard|next-round|skip|kick|restart|leave)$/);
+      if (request.method === "POST" && belowZeroActionMatch) return handleBelowZeroRoomActionWorker(request, belowZeroActionMatch[1], belowZeroActionMatch[2], env);
       const wordDuelRoomMatch = url.pathname.match(/^\/api\/word-duel\/rooms\/([^/]+)$/);
       if (request.method === "GET" && wordDuelRoomMatch) return getWordDuelRoomWorker(wordDuelRoomMatch[1], request, env);
       const wordDuelActionMatch = url.pathname.match(/^\/api\/word-duel\/rooms\/([^/]+)\/(join|start|proposal|guess|advance|restart|kick|leave)$/);
@@ -5625,6 +5643,119 @@ async function saveCountdownRoomWorker(room, env, create = false) {
   } else {
     result = await env.LEADERBOARD_DB.prepare("UPDATE multiplayer_rooms SET state_json = ?, updated_at = ? WHERE room_key = ? AND updated_at = ?")
       .bind(stateJson, version, countdownStorageKey(room.key), previousVersion).run();
+  }
+  const changed = Number(result?.meta?.changes ?? result?.changes ?? 0) > 0;
+  if (changed) room._version = version;
+  return changed;
+}
+
+// --- Bajo Cero ---------------------------------------------------------------
+// Mismo esquema que Cuenta Atrás: una fila JSON por sala con prefijo "belowzero:" y
+// escritura optimista. Las reglas viven en belowzero-engine.js, compartido con server.js.
+
+function belowZeroJson(payload, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store, private" }
+  });
+}
+
+function belowZeroWorkerError(error) {
+  if (error instanceof BelowZeroGameError) return belowZeroJson({ error: error.message }, error.status);
+  throw error;
+}
+
+function belowZeroStorageKey(key) {
+  return `belowzero:${key}`;
+}
+
+async function createBelowZeroRoomWorker(request, env) {
+  if (!env.LEADERBOARD_DB) return belowZeroJson({ error: "El almacenamiento de salas no está configurado" }, 503);
+  const room = createBelowZeroRoom(await request.json().catch(() => ({})));
+  if (!room) return belowZeroJson({ error: "Los datos de la sala o del jugador no son válidos" }, 400);
+  const existing = await loadBelowZeroRoomWorker(room.key, env);
+  if (existing && isBelowZeroHostConnected(existing)) return belowZeroJson({ error: "Ese nombre de sala ya está en uso" }, 409);
+  if (existing) await env.LEADERBOARD_DB.prepare("DELETE FROM multiplayer_rooms WHERE room_key = ?").bind(belowZeroStorageKey(room.key)).run();
+  const saved = await saveBelowZeroRoomWorker(room, env, true);
+  if (!saved) return belowZeroJson({ error: "No se pudo crear la sala" }, 409);
+  return belowZeroJson(belowZeroRoomResponse(room, room.players[0]), 201);
+}
+
+// El sondeo es la petición más frecuente: solo escribe en D1 si ha jugado algún bot o
+// si el lastSeen guardado ya es viejo.
+async function getBelowZeroRoomWorker(roomName, request, env) {
+  if (!env.LEADERBOARD_DB) return belowZeroJson({ error: "El almacenamiento de salas no está configurado" }, 503);
+  const url = new URL(request.url);
+  const key = normalizeBelowZeroRoomKey(decodeMindRoomPathName(roomName));
+  const query = { playerId: url.searchParams.get("playerId"), token: url.searchParams.get("token") };
+  try {
+    const room = await loadBelowZeroRoomWorker(key, env);
+    if (!room) throw new BelowZeroGameError("Sala no encontrada", 404);
+    const read = readBelowZeroRoom(room, query);
+    const staleHeartbeat = read.player && Date.now() - Number(read.player.lastSeen || 0) > BELOWZERO_HEARTBEAT_MS;
+    if (!read.changed && !staleHeartbeat) return belowZeroJson(belowZeroRoomResponse(room, read.player));
+    const result = await mutateBelowZeroRoomWorker(key, env, (fresh) => {
+      const freshRead = readBelowZeroRoom(fresh, query);
+      if (freshRead.player) touchBelowZeroRoom(fresh, query.playerId, query.token);
+      return freshRead;
+    });
+    return belowZeroJson(belowZeroRoomResponse(result.room, result.value.player));
+  } catch (error) {
+    return belowZeroWorkerError(error);
+  }
+}
+
+async function handleBelowZeroRoomActionWorker(request, roomName, action, env) {
+  if (!env.LEADERBOARD_DB) return belowZeroJson({ error: "El almacenamiento de salas no está configurado" }, 503);
+  const body = await request.json().catch(() => ({}));
+  const key = normalizeBelowZeroRoomKey(decodeMindRoomPathName(roomName));
+  try {
+    const result = await mutateBelowZeroRoomWorker(key, env, (room) => applyBelowZeroAction(room, action, body || {}));
+    if (result.value.left) {
+      if (result.value.closeRoom) {
+        await env.LEADERBOARD_DB.prepare("DELETE FROM multiplayer_rooms WHERE room_key = ?").bind(belowZeroStorageKey(key)).run();
+      }
+      return belowZeroJson({ ok: true });
+    }
+    return belowZeroJson(belowZeroRoomResponse(result.room, result.value.player), result.value.status);
+  } catch (error) {
+    return belowZeroWorkerError(error);
+  }
+}
+
+async function mutateBelowZeroRoomWorker(key, env, mutator) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const room = await loadBelowZeroRoomWorker(key, env);
+    if (!room) throw new BelowZeroGameError("Sala no encontrada", 404);
+    const value = mutator(room);
+    if (await saveBelowZeroRoomWorker(room, env)) return { room, value };
+  }
+  throw new BelowZeroGameError("La sala cambió al mismo tiempo. Inténtalo de nuevo.", 409);
+}
+
+async function loadBelowZeroRoomWorker(key, env) {
+  const row = await env.LEADERBOARD_DB.prepare("SELECT state_json AS stateJson, updated_at AS updatedAt FROM multiplayer_rooms WHERE room_key = ?")
+    .bind(belowZeroStorageKey(key)).first();
+  if (!row?.stateJson) return null;
+  try {
+    return { ...JSON.parse(row.stateJson), _version: Number(row.updatedAt || 0) };
+  } catch {
+    return null;
+  }
+}
+
+async function saveBelowZeroRoomWorker(room, env, create = false) {
+  const previousVersion = Number(room._version || 0);
+  const version = Math.max(Date.now(), previousVersion + 1);
+  room.updatedAt = version;
+  const stateJson = JSON.stringify(room, (key, value) => key === "_version" ? undefined : value);
+  let result;
+  if (create) {
+    result = await env.LEADERBOARD_DB.prepare("INSERT INTO multiplayer_rooms (room_key, state_json, updated_at) VALUES (?, ?, ?)")
+      .bind(belowZeroStorageKey(room.key), stateJson, version).run();
+  } else {
+    result = await env.LEADERBOARD_DB.prepare("UPDATE multiplayer_rooms SET state_json = ?, updated_at = ? WHERE room_key = ? AND updated_at = ?")
+      .bind(stateJson, version, belowZeroStorageKey(room.key), previousVersion).run();
   }
   const changed = Number(result?.meta?.changes ?? result?.changes ?? 0) > 0;
   if (changed) room._version = version;
