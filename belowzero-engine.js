@@ -402,6 +402,7 @@ function belowZeroSkippable(room, now) {
 }
 
 export function skipBelowZeroPlayer(room, player, baseTurn, now = Date.now(), randomInt = randomBelowZeroInt) {
+  requireBelowZeroManager(room, player, now);
   if (Number(baseTurn) !== Number(room.turnNumber)) return { skipped: false };
   const targets = belowZeroSkippable(room, now);
   if (!targets.length) throw new BelowZeroGameError("Nadie lleva tanto tiempo desconectado", 409);
