@@ -257,6 +257,21 @@ test("solo se salta a quien lleva 60 segundos sin conexión", () => {
   assert.equal(skipBelowZeroPlayer(room, first, turn, later).skipped, false);
 });
 
+test("salta el anfitrión, o cualquiera si el desconectado es el anfitrión", () => {
+  const later = T0 + BELOWZERO_SKIP_MS;
+  const waiting = playing([hidden(7), hidden(3), hidden(4)], { turn: 1 });
+  waiting.players[0].lastSeen = later;
+  waiting.players[2].lastSeen = later;
+  assert.throws(() => skipBelowZeroPlayer(waiting, waiting.players[2], waiting.turnNumber, later), (error) => error.status === 403);
+  assert.equal(waiting.turnId, waiting.players[1].id);
+  assert.equal(skipBelowZeroPlayer(waiting, waiting.players[0], waiting.turnNumber, later).skipped, true);
+
+  const hostAway = playing([hidden(7), hidden(3)], { turn: 0 });
+  hostAway.players[1].lastSeen = later;
+  assert.equal(skipBelowZeroPlayer(hostAway, hostAway.players[1], hostAway.turnNumber, later).skipped, true);
+  assert.equal(hostAway.turnId, hostAway.players[1].id);
+});
+
 test("quien se va no bloquea ni puntúa, y puede volver con su nombre", () => {
   const room = playing([hidden(7), hidden(3), hidden(4)], { turn: 0 });
   const [first, second, third] = room.players;

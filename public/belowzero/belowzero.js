@@ -367,7 +367,7 @@ export function createBelowZeroController({ getLanguage, showView } = {}) {
     elements.log.dataset.big = String(Boolean(state.lastEvent?.cleared || state.lastEvent?.closes));
     if (elements.log.textContent !== log) elements.log.textContent = log;
 
-    const skippable = state.skippable.filter((id) => id !== state.player.id);
+    const skippable = state.canManage ? state.skippable.filter((id) => id !== state.player.id) : [];
     elements.skip.hidden = !skippable.length;
     elements.skip.replaceChildren();
     if (skippable.length) elements.skip.append(button(t("skip", { names: skippable.map(nameOf).join(", ") }), "skip", "", "secondary"));
