@@ -5610,8 +5610,18 @@ async function handleCountdownRoomActionWorker(request, roomName, action, env) {
   }
 }
 
+// Cada intento fallido significa que otro jugador guardó antes. Reintentar en el acto
+// hace que los que chocaron vuelvan a chocar juntos (pasa al unirse varios a la vez),
+// así que se espera un tiempo aleatorio, cada vez mayor, para separarlos.
+const COUNTDOWN_WRITE_ATTEMPTS = 12;
+const COUNTDOWN_RETRY_MAX_MS = 400;
+
 async function mutateCountdownRoomWorker(key, env, mutator) {
-  for (let attempt = 0; attempt < 5; attempt += 1) {
+  for (let attempt = 0; attempt < COUNTDOWN_WRITE_ATTEMPTS; attempt += 1) {
+    if (attempt > 0) {
+      const ceiling = Math.min(COUNTDOWN_RETRY_MAX_MS, 25 * 2 ** attempt);
+      await new Promise((resolve) => setTimeout(resolve, Math.random() * ceiling));
+    }
     const room = await loadCountdownRoomWorker(key, env);
     if (!room) throw new CountdownGameError("Sala no encontrada", 404);
     const value = mutator(room);
