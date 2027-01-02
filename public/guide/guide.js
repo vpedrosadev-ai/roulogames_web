@@ -28,7 +28,7 @@ const UI = {
   chapters: T("Pasos de la guía", "Passos de la guia", "Guide steps")
 };
 
-export function createGuideController({ getLanguage, showView }) {
+export function createGuideController({ getLanguage }) {
   const t = (text, vars) => translateGuide(text, getLanguage(), vars);
   const ctx = { t, get language() { return getLanguage(); } };
   let dialog = null;
@@ -211,9 +211,12 @@ export function createGuideController({ getLanguage, showView }) {
     if (moveFocus) heading.focus({ preventScroll: true });
   }
 
-  // Si ya está en el juego no se toca nada: showView() le sacaría de su sala.
+  // Si ya está en el juego no se toca nada: navegar le sacaría de su sala. Si cambia de
+  // juego se pulsa su botón del menú, no showView(): Duelo de Palabras y Código Emoji
+  // solo liberan la sala al oír ese clic.
   function play(guide) {
-    if (!document.querySelector(`#${guide.view}`)?.classList.contains("active")) showView(guide.view);
+    if (document.querySelector(`#${guide.view}`)?.classList.contains("active")) return;
+    document.querySelector(`.nav-link[data-view-target="${guide.view}"]`)?.click();
   }
 
   function openFromUrl() {

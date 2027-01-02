@@ -87,6 +87,8 @@ test("cada vista de juego tiene su guía y un botón para abrirla", async () => 
   for (const guide of GUIDES) {
     assert.match(html, new RegExp(`id="${guide.view}" data-guide="${guide.id}"`));
     assert.ok(html.includes(`data-guide-open="${guide.id}"`), guide.id);
+    // «¡A jugar!» navega pulsando este botón.
+    assert.match(html, new RegExp(`class="nav-link" data-view-target="${guide.view}"`));
   }
 });
 
