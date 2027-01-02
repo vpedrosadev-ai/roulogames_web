@@ -2,6 +2,7 @@
 import { createNumbersController } from "./numbers/numbers.js";
 import { createCountdownController } from "./countdown/countdown.js";
 import { createBelowZeroController } from "./belowzero/belowzero.js";
+import { createGuideController } from "./guide/guide.js";
 
 const navLinks = document.querySelectorAll(".nav-link");
 const homeMenuCards = document.querySelectorAll(".home-menu-card");
@@ -2439,6 +2440,11 @@ const numbersController = createNumbersController({
 });
 // Cuenta Atrás también (public/countdown/).
 const countdownController = createCountdownController({
+  getLanguage: () => currentLanguage,
+  showView: (targetId) => showView(targetId)
+});
+// Guías "Cómo se juega" de todos los juegos (public/guide/).
+const guideController = createGuideController({
   getLanguage: () => currentLanguage,
   showView: (targetId) => showView(targetId)
 });
@@ -9106,6 +9112,7 @@ function applyLanguage() {
   numbersController.applyLanguage();
   countdownController.applyLanguage();
   belowZeroController.applyLanguage();
+  guideController.applyLanguage();
   if (impostorRoom && !document.querySelector("#impostorView")?.hidden) renderimpostorRoom(impostorRoom);
   if (scoreboardRoom && !document.querySelector("#scoreboardView")?.hidden) renderScoreboardRoom(scoreboardRoom);
 }
@@ -12071,5 +12078,6 @@ mindController.applyRoomFromUrl();
 numbersController.applyRoomFromUrl();
 countdownController.applyRoomFromUrl();
 belowZeroController.applyRoomFromUrl();
+guideController.openFromUrl();
 setGameBusy(true);
 loadSongGroups();

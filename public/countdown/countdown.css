@@ -151,25 +151,6 @@ body.countdown-active {
 
 .countdown-choice-button small { color: var(--countdown-muted); }
 
-.countdown-rules {
-  padding: 14px 18px;
-  border-radius: 14px;
-  border: 1px solid var(--countdown-border);
-  background: var(--countdown-panel);
-}
-
-.countdown-rules summary {
-  cursor: pointer;
-  font-weight: 700;
-}
-
-.countdown-rules-text {
-  margin: 10px 0 0;
-  white-space: pre-line;
-  color: var(--countdown-muted);
-  line-height: 1.55;
-}
-
 .countdown-form:not([hidden]) {
   display: flex;
   flex-direction: column;

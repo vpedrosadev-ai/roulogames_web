@@ -290,8 +290,9 @@ export function createCountdownController({ getLanguage, showView } = {}) {
     const hint = el("p", "countdown-hint", state.players.length < state.minPlayers
       ? translate("countdown.needPlayers", { min: state.minPlayers })
       : translate(isHost ? "countdown.lobbyHint" : "countdown.waitHost"));
-    const rules = el("details", "countdown-rules");
-    rules.append(el("summary", "", translate("countdown.rulesTitle")), el("p", "countdown-rules-text", translate("countdown.rules")));
+    const rules = el("button", "guide-open", translate("countdown.rulesTitle"));
+    rules.type = "button";
+    rules.dataset.guideOpen = "countdown";
     panel.replaceChildren(title, list, hint, rules);
   }
 
