@@ -270,8 +270,9 @@ export function createBelowZeroController({ getLanguage, showView } = {}) {
   }
 
   function rulesBlock() {
-    const rules = el("details", "belowzero-rules");
-    rules.append(el("summary", "", t("rulesTitle")), el("p", "belowzero-rules-text", t("rules")));
+    const rules = el("button", "guide-open", t("rulesTitle"));
+    rules.type = "button";
+    rules.dataset.guideOpen = "belowzero";
     return rules;
   }
 

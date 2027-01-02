@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/belowzero/belowzero.css">
     <link rel="stylesheet" href="/word-duel.css">
     <link rel="stylesheet" href="/emoji-code.css">
+    <link rel="stylesheet" href="/guide/guide.css">
   </head>
   <body>
     <div class="arcade-vinyl-field" aria-hidden="true">
@@ -99,6 +100,7 @@
           <header class="home-header">
             <h1 id="homeTitle">ROULOGAMES</h1>
             <p id="homeSubtitle">Elige a que seccion quieres ir.</p>
+            <button type="button" class="guide-open" data-guide-open=""><span aria-hidden="true">▶</span><strong data-guide-label="all">Guías interactivas de todos los juegos</strong></button>
           </header>
           <div class="home-menu-grid">
             <button type="button" class="home-menu-card" data-view-target="gameView">
@@ -231,7 +233,7 @@
           </section>
         </section>
 
-        <section id="impostorView" class="view impostor-view" aria-labelledby="impostorTitle" hidden>
+        <section id="impostorView" data-guide="impostor" class="view impostor-view" aria-labelledby="impostorTitle" hidden>
           <header class="impostor-header">
             <div id="impostorLobbyTitle" class="impostor-lobby-title">
               <h1 id="impostorTitle">Impostor <span class="impostor-title-break">GAME</span></h1>
@@ -250,6 +252,7 @@
                 <strong>Join room</strong>
               </button>
             </div>
+            <button type="button" class="guide-open" data-guide-open="impostor"><span aria-hidden="true">▶</span><strong data-guide-label>Cómo se juega</strong></button>
 
             <form id="impostorCreateForm" class="impostor-form" hidden>
               <h2>Create room</h2>
@@ -381,7 +384,7 @@
           </section>
         </section>
 
-        <section id="resistanceView" class="view resistance-view" aria-labelledby="resistanceTitle" hidden>
+        <section id="resistanceView" data-guide="resistance" class="view resistance-view" aria-labelledby="resistanceTitle" hidden>
           <section id="resistanceLobby" class="resistance-lobby" aria-label="Resistance lobby">
             <header class="resistance-briefing">
               <span>Operacion encubierta</span>
@@ -392,6 +395,7 @@
               <button type="button" id="resistanceChooseCreate" class="resistance-choice-button"><span aria-hidden="true">+</span><strong>Crear sala</strong></button>
               <button type="button" id="resistanceChooseJoin" class="resistance-choice-button"><span aria-hidden="true">-></span><strong>Unirse a sala</strong></button>
             </div>
+            <button type="button" class="guide-open" data-guide-open="resistance"><span aria-hidden="true">▶</span><strong data-guide-label>Cómo se juega</strong></button>
             <form id="resistanceCreateForm" class="resistance-form" hidden>
               <h2>Crear sala</h2>
               <input id="resistanceCreateRoomName" maxlength="16" required placeholder="Nombre de la sala">
@@ -491,7 +495,7 @@
           </article>
         </section>
 
-        <section id="wolfView" class="view wolf-view" aria-labelledby="wolfTitle" hidden>
+        <section id="wolfView" data-guide="wolf" class="view wolf-view" aria-labelledby="wolfTitle" hidden>
           <section id="wolfLobby" class="wolf-lobby" aria-label="Sala de Hombres Lobo">
             <header class="wolf-hero">
               <svg aria-hidden="true"><use href="/images/wolf-icons.svg#werewolf"></use></svg>
@@ -505,6 +509,7 @@
               <button type="button" id="wolfChooseCreate" class="wolf-choice-button"><span aria-hidden="true">+</span><strong>Crear sala</strong><small>No hace falta indicar jugadores</small></button>
               <button type="button" id="wolfChooseJoin" class="wolf-choice-button"><span aria-hidden="true">&#8594;</span><strong>Unirse a una sala</strong><small>Usa el mismo nombre para recuperar tu sesión</small></button>
             </div>
+            <button type="button" class="guide-open" data-guide-open="wolf"><span aria-hidden="true">▶</span><strong data-guide-label>Cómo se juega</strong></button>
             <form id="wolfCreateForm" class="wolf-form" hidden>
               <h2>Crear aldea</h2>
               <input id="wolfCreateRoomName" maxlength="16" required placeholder="Nombre de la sala">
@@ -609,7 +614,7 @@
           </article>
         </section>
 
-        <section id="masterWordView" class="view masterword-view" aria-labelledby="masterWordTitle" hidden>
+        <section id="masterWordView" data-guide="masterword" class="view masterword-view" aria-labelledby="masterWordTitle" hidden>
           <section id="masterWordLobby" class="masterword-lobby" aria-label="Palabra maestra lobby">
             <header class="masterword-briefing">
               <span>Cooperativo de pistas</span>
@@ -620,6 +625,7 @@
               <button type="button" id="masterWordChooseCreate" class="masterword-choice-button"><span aria-hidden="true">+</span><strong>Crear sala</strong></button>
               <button type="button" id="masterWordChooseJoin" class="masterword-choice-button"><span aria-hidden="true">-&gt;</span><strong>Unirse a sala</strong></button>
             </div>
+            <button type="button" class="guide-open" data-guide-open="masterword"><span aria-hidden="true">▶</span><strong data-guide-label>Cómo se juega</strong></button>
             <form id="masterWordCreateForm" class="masterword-form" hidden>
               <h2>Crear sala</h2>
               <input id="masterWordCreateRoomName" maxlength="16" required placeholder="Nombre de la sala">
@@ -731,7 +737,7 @@
           </div>
         </section>
 
-        <section id="mindView" class="view mind-view" aria-labelledby="mindTitle" hidden>
+        <section id="mindView" data-guide="mind" class="view mind-view" aria-labelledby="mindTitle" hidden>
           <section id="mindLobby" class="mind-lobby" aria-label="Sala de Sincronía">
             <header class="mind-hero">
               <span class="mind-hero-mark" aria-hidden="true">100</span>
@@ -745,6 +751,7 @@
               <button type="button" id="mindChooseCreate" class="mind-choice-button"><span aria-hidden="true">+</span><strong>Crear sala</strong><small>De 2 a 6 jugadores</small></button>
               <button type="button" id="mindChooseJoin" class="mind-choice-button"><span aria-hidden="true">&#8594;</span><strong>Unirse a una sala</strong><small>Usa el mismo nombre para reconectar</small></button>
             </div>
+            <button type="button" class="guide-open" data-guide-open="mind"><span aria-hidden="true">▶</span><strong data-guide-label>Cómo se juega</strong></button>
             <form id="mindCreateForm" class="mind-form" hidden>
               <h2 id="mindCreateTitle">Crear sala</h2>
               <input id="mindCreateRoomName" maxlength="16" required placeholder="Nombre de la sala" autocomplete="off">
@@ -854,7 +861,7 @@
           </section>
         </section>
 
-        <section id="numbersView" class="view numbers-view" aria-labelledby="numbersTitle" hidden>
+        <section id="numbersView" data-guide="numbers" class="view numbers-view" aria-labelledby="numbersTitle" hidden>
           <section id="numbersLobby" class="numbers-lobby" aria-label="Numbers">
             <header class="numbers-hero">
               <span class="numbers-hero-mark" aria-hidden="true">?</span>
@@ -868,6 +875,7 @@
               <button type="button" id="numbersChooseCreate" class="numbers-choice-button"><span aria-hidden="true">+</span><strong data-numbers-i18n="numbers.createRoom">Crear sala</strong><small data-numbers-i18n="numbers.createRoomHint">De 2 a 10 jugadores</small></button>
               <button type="button" id="numbersChooseJoin" class="numbers-choice-button"><span aria-hidden="true">&#8594;</span><strong data-numbers-i18n="numbers.joinRoom">Unirse a una sala</strong><small data-numbers-i18n="numbers.joinRoomHint">Usa el mismo nombre para reconectar</small></button>
             </div>
+            <button type="button" class="guide-open" data-guide-open="numbers"><span aria-hidden="true">▶</span><strong data-guide-label>Cómo se juega</strong></button>
             <form id="numbersCreateForm" class="numbers-form" hidden>
               <h2 data-numbers-i18n="numbers.createTitle">Crear sala</h2>
               <input id="numbersCreateRoomName" maxlength="16" required placeholder="Nombre de la sala" data-numbers-i18n-placeholder="numbers.roomNamePlaceholder" autocomplete="off">
@@ -924,7 +932,7 @@
           </section>
         </section>
 
-        <section id="belowzeroView" class="view belowzero-view" aria-labelledby="belowzeroTitle" hidden>
+        <section id="belowzeroView" data-guide="belowzero" class="view belowzero-view" aria-labelledby="belowzeroTitle" hidden>
           <section id="belowzeroLobby" class="belowzero-lobby" aria-label="Bajo Cero">
             <header class="belowzero-hero">
               <span class="belowzero-hero-mark" aria-hidden="true"><svg class="belowzero-snowflake" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M9 3.500l3 3 3-3M9 20.500l3-3 3 3"></path></svg></span>
@@ -938,6 +946,7 @@
               <button type="button" id="belowzeroChooseCreate" class="belowzero-choice-button"><span aria-hidden="true">+</span><strong data-belowzero-i18n="belowzero.createRoom">Crear sala</strong><small data-belowzero-i18n="belowzero.createRoomHint">De 2 a 8 jugadores</small></button>
               <button type="button" id="belowzeroChooseJoin" class="belowzero-choice-button"><span aria-hidden="true">&#8594;</span><strong data-belowzero-i18n="belowzero.joinRoom">Unirse a una sala</strong><small data-belowzero-i18n="belowzero.joinRoomHint">Usa el mismo nombre para reconectar</small></button>
             </div>
+            <button type="button" class="guide-open" data-guide-open="belowzero"><span aria-hidden="true">▶</span><strong data-guide-label>Cómo se juega</strong></button>
             <form id="belowzeroCreateForm" class="belowzero-form" hidden>
               <h2 data-belowzero-i18n="belowzero.createRoom">Crear sala</h2>
               <label><span data-belowzero-i18n="belowzero.roomName">Nombre de la sala</span><input id="belowzeroCreateRoomName" maxlength="16" required autocomplete="off"></label>
@@ -961,10 +970,6 @@
               </div>
             </form>
             <p id="belowzeroLobbyMessage" class="message" aria-live="polite"></p>
-            <details class="belowzero-rules">
-              <summary data-belowzero-i18n="belowzero.rulesTitle">Cómo se juega</summary>
-              <p class="belowzero-rules-text" data-belowzero-i18n="belowzero.rules"></p>
-            </details>
           </section>
 
           <section id="belowzeroGame" class="belowzero-game" hidden>
@@ -997,7 +1002,7 @@
           </section>
         </section>
 
-        <section id="countdownView" class="view countdown-view" aria-labelledby="countdownTitle" hidden>
+        <section id="countdownView" data-guide="countdown" class="view countdown-view" aria-labelledby="countdownTitle" hidden>
           <section id="countdownLobby" class="countdown-lobby" aria-label="Cuenta Atrás">
             <header class="countdown-hero">
               <span class="countdown-hero-mark" aria-hidden="true">3·2·1</span>
@@ -1011,10 +1016,7 @@
               <button type="button" id="countdownChooseCreate" class="countdown-choice-button"><span aria-hidden="true">+</span><strong data-countdown-i18n="countdown.createRoom">Crear sala</strong><small data-countdown-i18n="countdown.createRoomHint">De 6 a 20 jugadores</small></button>
               <button type="button" id="countdownChooseJoin" class="countdown-choice-button"><span aria-hidden="true">&#8594;</span><strong data-countdown-i18n="countdown.joinRoom">Unirse a una sala</strong><small data-countdown-i18n="countdown.joinRoomHint">Usa el mismo nombre para reconectar</small></button>
             </div>
-            <details class="countdown-rules countdown-lobby-rules">
-              <summary data-countdown-i18n="countdown.rulesTitle">Cómo se juega</summary>
-              <p class="countdown-rules-text" data-countdown-i18n="countdown.rules"></p>
-            </details>
+            <button type="button" class="guide-open" data-guide-open="countdown"><span aria-hidden="true">▶</span><strong data-guide-label>Cómo se juega</strong></button>
             <form id="countdownCreateForm" class="countdown-form" hidden>
               <h2 data-countdown-i18n="countdown.createTitle">Crear sala</h2>
               <input id="countdownCreateRoomName" maxlength="16" required placeholder="Nombre de la sala" data-countdown-i18n-placeholder="countdown.roomNamePlaceholder" autocomplete="off">
@@ -1068,7 +1070,7 @@
           </section>
         </section>
 
-        <section id="emojiCodeView" class="view emoji-code-view" aria-labelledby="emojiCodeTitle" hidden>
+        <section id="emojiCodeView" data-guide="emojicode" class="view emoji-code-view" aria-labelledby="emojiCodeTitle" hidden>
           <section id="emojiCodeLobby" class="emoji-code-lobby">
             <header class="emoji-code-hero">
               <span class="emoji-code-kicker">🎬 Mensajes cifrados 🍿</span>
@@ -1079,6 +1081,7 @@
               <button type="button" id="emojiCodeChooseCreate"><span>＋</span><strong>Crear sala</strong></button>
               <button type="button" id="emojiCodeChooseJoin"><span>→</span><strong>Unirse</strong></button>
             </div>
+            <button type="button" class="guide-open" data-guide-open="emojicode"><span aria-hidden="true">▶</span><strong data-guide-label>Cómo se juega</strong></button>
             <form id="emojiCodeCreateForm" class="emoji-code-form" hidden>
               <h2>Crear sala</h2>
               <label>Nombre de la sala<input id="emojiCodeCreateRoomName" maxlength="16" required placeholder="Sala cine"></label>
@@ -1171,7 +1174,7 @@
           </section>
         </section>
 
-        <section id="wordDuelView" class="view word-duel-view" aria-label="Duelo de Palabras" hidden>
+        <section id="wordDuelView" data-guide="wordduel" class="view word-duel-view" aria-label="Duelo de Palabras" hidden>
           <section id="wordDuelLobby" class="word-duel-lobby">
             <header class="word-duel-hero">
               <div class="word-duel-logo" aria-hidden="true"><span>D</span><span>U</span><span>E</span><span>L</span><span>O</span></div>
@@ -1182,6 +1185,7 @@
               <button type="button" id="wordDuelChooseCreate"><span>+</span><strong>Crear sala</strong></button>
               <button type="button" id="wordDuelChooseJoin"><span>→</span><strong>Unirse</strong></button>
             </div>
+            <button type="button" class="guide-open" data-guide-open="wordduel"><span aria-hidden="true">▶</span><strong data-guide-label>Cómo se juega</strong></button>
             <form id="wordDuelCreateForm" class="word-duel-form" hidden>
               <h2>Crear sala</h2>
               <label>Nombre de la sala<input id="wordDuelCreateRoomName" maxlength="16" required placeholder="Sala verde"></label>
@@ -1253,7 +1257,7 @@
           </section>
         </section>
 
-        <section id="scoreboardView" class="view scoreboard-view" aria-labelledby="scoreboardTitle" hidden>
+        <section id="scoreboardView" data-guide="scoreboard" class="view scoreboard-view" aria-labelledby="scoreboardTitle" hidden>
           <section id="scoreboardLobby" class="scoreboard-lobby" aria-label="Lobby de tabla de puntuacion">
             <header class="scoreboard-hero">
               <span id="scoreboardEyebrow">Marcador compartido</span>
@@ -1271,6 +1275,7 @@
                 <strong>Unirse a una sala</strong>
               </button>
             </div>
+            <button type="button" class="guide-open" data-guide-open="scoreboard"><span aria-hidden="true">▶</span><strong data-guide-label>Cómo se juega</strong></button>
 
             <form id="scoreboardCreateForm" class="scoreboard-form" hidden>
               <header>
@@ -1763,7 +1768,7 @@
           </section>
         </section>
 
-        <section id="gameView" class="view game-view" hidden aria-labelledby="gameTitle">
+        <section id="gameView" data-guide="mangoless" class="view game-view" hidden aria-labelledby="gameTitle">
           <header class="topbar">
             <div>
               <h1 id="gameTitle">MANGOless game</h1>
@@ -1829,6 +1834,7 @@
               </div>
               <div id="multiplayerSetupMessage" class="message"></div>
             </section>
+            <button type="button" class="guide-open" data-guide-open="mangoless"><span aria-hidden="true">▶</span><strong data-guide-label>Cómo se juega</strong></button>
             <button type="button" id="confirmChallengeButton">Choose category</button>
           </section>
 

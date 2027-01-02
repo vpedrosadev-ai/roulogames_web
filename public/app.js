@@ -2,6 +2,7 @@
 import { createNumbersController } from "./numbers/numbers.js";
 import { createCountdownController } from "./countdown/countdown.js";
 import { createBelowZeroController } from "./belowzero/belowzero.js";
+import { createGuideController } from "./guide/guide.js";
 
 const navLinks = document.querySelectorAll(".nav-link");
 const homeMenuCards = document.querySelectorAll(".home-menu-card");
@@ -2442,6 +2443,8 @@ const countdownController = createCountdownController({
   getLanguage: () => currentLanguage,
   showView: (targetId) => showView(targetId)
 });
+// Guías "Cómo se juega" de todos los juegos (public/guide/).
+const guideController = createGuideController({ getLanguage: () => currentLanguage });
 // Y Bajo Cero (public/belowzero/).
 const belowZeroController = createBelowZeroController({
   getLanguage: () => currentLanguage,
@@ -6432,7 +6435,7 @@ function buildWolfRulesNodes() {
     ["doctor", "Doctor", "Cada noche protege a un jugador. No puede proteger al mismo jugador dos noches seguidas.", false],
     ["witch", "Bruja", "Tiene una pócima de vida y una de muerte para toda la partida. Puede usar ambas en la misma noche. La pócima de vida solo salva a la víctima atacada por los Lobos esa misma noche; no resucita muertes antiguas. La pócima de muerte elimina a cualquier jugador vivo.", false],
     ["hunter", "Cazador", "Si muere, puede disparar inmediatamente a otro jugador antes de abandonar la partida.", false],
-    ["elder", "Anciano", "Resiste la primera muerte nocturna. Si la aldea lo expulsa por votación, los poderes especiales de la aldea se pierden.", false],
+    ["elder", "Anciano", "Sobrevive al primer ataque de los Lobos. El segundo ataque, la pócima de muerte, el disparo del Cazador o la votación lo eliminan como a cualquiera.", false],
     ["idiot", "Tonto del pueblo", "Si la aldea lo expulsa, revela su rol y sobrevive, pero pierde el derecho a votar.", false]
   ];
   const roleSection = document.createElement("section");
@@ -9106,6 +9109,7 @@ function applyLanguage() {
   numbersController.applyLanguage();
   countdownController.applyLanguage();
   belowZeroController.applyLanguage();
+  guideController.applyLanguage();
   if (impostorRoom && !document.querySelector("#impostorView")?.hidden) renderimpostorRoom(impostorRoom);
   if (scoreboardRoom && !document.querySelector("#scoreboardView")?.hidden) renderScoreboardRoom(scoreboardRoom);
 }
@@ -12071,5 +12075,6 @@ mindController.applyRoomFromUrl();
 numbersController.applyRoomFromUrl();
 countdownController.applyRoomFromUrl();
 belowZeroController.applyRoomFromUrl();
+guideController.openFromUrl();
 setGameBusy(true);
 loadSongGroups();

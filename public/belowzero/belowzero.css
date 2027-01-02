@@ -272,21 +272,6 @@
   gap: 10px;
 }
 
-.belowzero-rules {
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: var(--belowzero-panel);
-}
-
-.belowzero-rules summary { font-weight: 800; cursor: pointer; }
-
-.belowzero-rules-text {
-  padding-top: 10px;
-  color: var(--belowzero-muted);
-  line-height: 1.5;
-  white-space: pre-line;
-}
-
 /* --- Sala -------------------------------------------------------------- */
 
 .belowzero-game {
